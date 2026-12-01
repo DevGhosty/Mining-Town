@@ -36,7 +36,7 @@ namespace MiningTown
             new Choice("Maybe later", Action.Leave));
 
         private static readonly Page Rules = new Page(
-            "Pick a covered cart. Keep the points, or pick a sack for double or nothing. Only the current prize is at stake.",
+            "Pick a cart, then bank its prize or spin to double it. Your first spin has an 80% chance. Each win lowers the odds. A bust loses this round's points.",
             new Choice("Play Lucky Minecart", Action.Play),
             new Choice("Back", Action.Greeting),
             new Choice("Maybe later", Action.Leave));

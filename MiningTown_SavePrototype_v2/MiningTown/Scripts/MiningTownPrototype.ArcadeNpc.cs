@@ -63,6 +63,7 @@ namespace MiningTown
 
         private void ReturnToArcadeMiner()
         {
+            if (MinecartSpinning) return;
             arcadeDialogueNode = ArcadeDialogue.Node.WelcomeBack;
             arcadeNpcState = ArcadeNpcState.Talking;
         }

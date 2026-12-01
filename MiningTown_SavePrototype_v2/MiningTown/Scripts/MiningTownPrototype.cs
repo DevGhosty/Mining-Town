@@ -183,6 +183,7 @@ namespace MiningTown
             }
             if (arcadeNpcState != ArcadeNpcState.Idle)
             {
+                if (ArcadeIsOpen && MinecartSpinning) UpdateWheelSpin();
                 if (PrototypeInput.SkipCutscenePressed())
                 {
                     if (ArcadeIsOpen) ReturnToArcadeMiner();
@@ -925,6 +926,7 @@ namespace MiningTown
             if (saves != null) { saves.StateChanged -= RefreshWorld; WorldLayout.ResetLayout(); }
             if (!Application.isPlaying) return;
             DestroyExplorerFrames();
+            if (wheelTexture != null) Destroy(wheelTexture);
             foreach (Material material in materials) if (material != null) Destroy(material);
         }
     }
