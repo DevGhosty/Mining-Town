@@ -18,7 +18,6 @@ namespace MiningTown
         private GUIStyle mineScoreStyle, mineChoiceStyle;
         private SaveData minecartSession;
         private MinecartPhase minecartPhase;
-        private bool minecartOpen;
         private int revealedPrize, winningSack, roundScore, roundsPlayed, bestScore, doubleStreak, bestStreak;
         private string roundResult;
         private float revealedAt;
@@ -34,6 +33,8 @@ namespace MiningTown
                 roundsPlayed = bestScore = doubleStreak = bestStreak = 0;
                 StartMinecartRound();
             }
+            else if (minecartPhase == MinecartPhase.Result)
+                StartMinecartRound();
 
             if (!minecartClipsLoaded)
             {
@@ -42,7 +43,6 @@ namespace MiningTown
                 minecartClipsLoaded = true;
             }
 
-            minecartOpen = true;
         }
 
         private void StartMinecartRound()
@@ -122,8 +122,8 @@ namespace MiningTown
                 case MinecartPhase.Result: DrawMinecartResult(); break;
             }
 
-            if (Button(new Rect(934, 69, 178, 36), "Back to town [Esc]"))
-                minecartOpen = false;
+            if (Button(new Rect(934, 69, 178, 36), "Back to miner [Esc]"))
+                ReturnToArcadeMiner();
         }
 
         private void DrawCartChoices()
@@ -192,8 +192,8 @@ namespace MiningTown
                 : "The miner grins and covers the carts again.", textStyle);
             if (Button(new Rect(168, 506, 488, 55), "Play again", mineChoiceStyle))
                 StartMinecartRound();
-            if (Button(new Rect(680, 506, 432, 55), "Return to town", mineChoiceStyle))
-                minecartOpen = false;
+            if (Button(new Rect(680, 506, 432, 55), "Return to miner", mineChoiceStyle))
+                ReturnToArcadeMiner();
             if (MinecartDemoComplete)
                 GUI.Label(new Rect(168, 610, 940, 32), "Demo complete. You can keep playing Lucky Minecart.", smallStyle);
         }

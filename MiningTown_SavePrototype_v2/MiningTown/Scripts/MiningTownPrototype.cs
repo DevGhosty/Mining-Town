@@ -141,6 +141,7 @@ namespace MiningTown
             RefreshWorld();
             SnapCamera();
             ApplyExplorerArt();
+            PlaceArcadeMiner();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -180,9 +181,13 @@ namespace MiningTown
                     AdvanceOpening();
                 return;
             }
-            if (minecartOpen)
+            if (arcadeNpcState != ArcadeNpcState.Idle)
             {
-                if (PrototypeInput.SkipCutscenePressed()) minecartOpen = false;
+                if (PrototypeInput.SkipCutscenePressed())
+                {
+                    if (ArcadeIsOpen) ReturnToArcadeMiner();
+                    else ChooseArcadeDialogue(ArcadeDialogue.Action.Leave);
+                }
                 return;
             }
             if (!menuOpen && PrototypeInput.MapPressed())
@@ -237,9 +242,9 @@ namespace MiningTown
 
             bool townRestored = saves.State.bridgeRepaired || saves.State.repairedBuildingIds.Count > 0;
             FadeSoundtrack(introMusic, 0f);
-            FadeSoundtrack(forestAmbience, minecartOpen ? 0f : townRestored ? 0.12f : 0.24f);
-            FadeSoundtrack(restoredTownMusic, !minecartOpen && townRestored ? 0.30f : 0f);
-            FadeSoundtrack(mineMusic, minecartOpen ? 0.36f : 0f);
+            FadeSoundtrack(forestAmbience, ArcadeIsOpen ? 0f : townRestored ? 0.12f : 0.24f);
+            FadeSoundtrack(restoredTownMusic, !ArcadeIsOpen && townRestored ? 0.30f : 0f);
+            FadeSoundtrack(mineMusic, ArcadeIsOpen ? 0.36f : 0f);
         }
 
         private static void FadeSoundtrack(AudioSource source, float targetVolume)
@@ -400,14 +405,15 @@ namespace MiningTown
                     ? "Bridge restored. You can cross the river."
                     : "[E] Repair bridge (" + saves.State.wood + " / " + GameRules.BridgeWoodCost + " wood)" };
             }
-            if (Distance(WorldLayout.MineX, WorldLayout.MineDoorZ) < best)
-                target = new Target { Kind = "mine", Prompt = "[E] Meet the retired miner and play Lucky Minecart" };
+            if (saves.State.bridgeRepaired && arcadeMiner != null &&
+                Distance(arcadeMiner.position.x, arcadeMiner.position.z) < best)
+                target = new Target { Kind = "arcadeMiner", Prompt = "[E] Talk to the retired miner" };
             return target;
         }
 
         private void Interact()
         {
-            if (menuOpen || pendingAction != null) return;
+            if (menuOpen || mapOpen || pendingAction != null || arcadeNpcState != ArcadeNpcState.Idle) return;
             Target target = NearestTarget();
             switch (target.Kind)
             {
@@ -422,10 +428,7 @@ namespace MiningTown
                     saves.RepairBridge();
                     if (!bridgeWasRepaired && saves.State.bridgeRepaired) PlayGameplayEffect(bridgeRepairCue);
                     break;
-                case "mine":
-                    if (saves.State.bridgeRepaired) OpenMinecart();
-                    else saves.ShowMineMessage();
-                    break;
+                case "arcadeMiner": TalkToArcadeMiner(); break;
             }
         }
 
@@ -711,14 +714,18 @@ namespace MiningTown
             else
             {
                 Styles();
-                if (minecartOpen) DrawMinecart();
+                if (ArcadeIsOpen) DrawMinecart();
                 else
                 {
                     DrawWorldLabels();
-                    DrawHud();
-                    if (mapOpen) DrawExpandedMap();
-                    else if (menuOpen) DrawMenu();
-                    if (pendingAction != null) DrawConfirmation();
+                    if (arcadeNpcState == ArcadeNpcState.Talking) DrawArcadeDialogue();
+                    else
+                    {
+                        DrawHud();
+                        if (mapOpen) DrawExpandedMap();
+                        else if (menuOpen) DrawMenu();
+                        if (pendingAction != null) DrawConfirmation();
+                    }
                 }
             }
             GUI.enabled = true;
@@ -785,8 +792,8 @@ namespace MiningTown
             if (!state.bridgeRepaired)
                 return "Repair the bridge to the northeast  ·  " + state.wood + " / " + GameRules.BridgeWoodCost + " wood";
             return MinecartDemoComplete
-                ? "Demo complete. Keep exploring or return to the mine to play again."
-                : "Cross the bridge and play Lucky Minecart at the mine entrance.";
+                ? "Demo complete. Keep exploring or return to the arcade to play again."
+                : "Cross the bridge and talk to the retired miner at the arcade.";
         }
 
         private void DrawMenu()
@@ -827,6 +834,8 @@ namespace MiningTown
             }
             WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), saves.State.bridgeRepaired ? "BRIDGE OPEN" : "BROKEN BRIDGE - 12 wood");
             WorldLabel(new Vector3(WorldLayout.MineX, 4.5f, WorldLayout.MineDoorZ + 3), "SEALED MINE");
+            if (arcadeMiner != null)
+                WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Retired miner · Arcade");
         }
 
         private void WorldLabel(Vector3 worldPosition, string caption)
@@ -879,12 +888,14 @@ namespace MiningTown
             }
             Vector2 mine = MiniPoint(map, WorldLayout.MineX, WorldLayout.MineDoorZ + 4);
             Panel(new Rect(mine.x - 5, mine.y - 4, 10, 8), Color.black);
+            Vector2 arcade = MiniPoint(map, arcadeMiner.position.x, arcadeMiner.position.z);
+            Panel(new Rect(arcade.x - 3, arcade.y - 3, 6, 6), new Color(0.83f, 0.55f, 0.32f));
             if (!MinecartDemoComplete)
             {
                 BuildingDefinition minerHouse = WorldLayout.FindBuilding("miner");
                 Vector2 objective = !saves.State.repairedBuildingIds.Contains(minerHouse.Id)
                     ? MiniPoint(map, minerHouse.X, minerHouse.Z)
-                    : saves.State.bridgeRepaired ? mine : bridge;
+                    : saves.State.bridgeRepaired ? arcade : bridge;
                 Color marker = new Color(0.45f, 0.95f, 0.93f);
                 Panel(new Rect(objective.x - 7, objective.y - 7, 14, 2), marker);
                 Panel(new Rect(objective.x - 7, objective.y + 5, 14, 2), marker);
