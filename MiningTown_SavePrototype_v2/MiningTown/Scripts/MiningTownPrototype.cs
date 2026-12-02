@@ -145,6 +145,7 @@ namespace MiningTown
             PlaceBridgeKeeper();
             PlaceMaraOutside();
             PlaceLena();
+            PlaceRowan();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -412,19 +413,15 @@ namespace MiningTown
                         target = new Target { Kind = "mara", Prompt = "[E] Talk to Mara, the shopkeeper" };
                     continue;
                 }
-                string prompt = !house.CanRepair ? "[E] Inspect the abandoned ruins"
-                    : saves.State.repairedBuildingIds.Contains(house.Id) ? house.Name + " is restored."
-                    : "[E] Repair " + house.Name + " (" + saves.State.wood + " / " + house.WoodCost + " wood)";
+                if (house.Id == "ruins")
+                {
+                    target = new Target { Kind = "ruins", Prompt = "[E] Inspect the abandoned ruins" };
+                    continue;
+                }
+                string prompt = house.Name + " is restored.";
+                if (!saves.State.repairedBuildingIds.Contains(house.Id))
+                    prompt = "[E] Repair " + house.Name + " (" + saves.State.wood + " / " + house.WoodCost + " wood)";
                 target = new Target { Kind = "house", Id = house.Id, Prompt = prompt };
-            }
-            float bridgeDistance = Mathf.Min(Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ),
-                Distance(WorldLayout.BridgeX, WorldLayout.RiverNorth + 1.5f));
-            if (bridgeDistance < best)
-            {
-                best = bridgeDistance;
-                target = new Target { Kind = "bridge", Prompt = saves.State.bridgeRepaired
-                    ? "Bridge restored. You can cross the river."
-                    : "[E] Repair bridge (" + saves.State.wood + " / " + GameRules.BridgeWoodCost + " wood)" };
             }
             if (saves.State.bridgeRepaired && arcadeMiner != null)
             {
@@ -441,11 +438,23 @@ namespace MiningTown
                 if (distance < best)
                 {
                     best = distance;
-                    target = new Target { Kind = "bridgeKeeper", Prompt = "[E] Talk to the bridge keeper" };
+                    target = new Target { Kind = "bridgeKeeper", Prompt = "[E] Talk to Cal, the bridge keeper" };
                 }
             }
-            if (lena != null && Distance(lena.position.x, lena.position.z) < best)
-                target = new Target { Kind = "lena", Prompt = "[E] Talk to Lena, the caretaker" };
+            if (lena != null)
+            {
+                float distance = Distance(lena.position.x, lena.position.z);
+                if (distance < best)
+                {
+                    best = distance;
+                    target = new Target { Kind = "lena", Prompt = "[E] Talk to Lena, the caretaker" };
+                }
+            }
+            if (rowan != null && Distance(rowan.position.x, rowan.position.z) < best)
+                target = new Target { Kind = "rowan", Prompt = "[E] Talk to Rowan, the surveyor" };
+            if (String.IsNullOrEmpty(target.Kind) && !saves.State.bridgeRepaired
+                && Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ) < best)
+                target.Prompt = "Talk to Cal beside the trail to repair the bridge.";
             return target;
         }
 
@@ -457,12 +466,13 @@ namespace MiningTown
             {
                 case "wood": saves.Collect(target.NodeId); break;
                 case "house": RepairHouseWithCue(target.Id); break;
+                case "ruins": saves.InspectRuins(); break;
                 case "mara": npcInteractionState = NpcInteractionState.TalkingToMaraOutside; break;
                 case "enterShop": EnterMaraShop(); break;
-                case "bridge": RepairBridgeWithCue(); break;
                 case "bridgeKeeper": npcInteractionState = NpcInteractionState.TalkingToBridgeKeeper; break;
                 case "arcadeMiner": TalkToArcadeMiner(); break;
                 case "lena": TalkToLena(); break;
+                case "rowan": npcInteractionState = NpcInteractionState.TalkingToRowan; break;
             }
         }
 
@@ -472,14 +482,6 @@ namespace MiningTown
             saves.RepairBuilding(buildingId);
             if (saves.State.repairedBuildingIds.Count > repairedCount)
                 PlayGameplayEffect(houseRepairCue);
-        }
-
-        private void RepairBridgeWithCue()
-        {
-            bool bridgeWasRepaired = saves.State.bridgeRepaired;
-            saves.RepairBridge();
-            if (!bridgeWasRepaired && saves.State.bridgeRepaired)
-                PlayGameplayEffect(bridgeRepairCue);
         }
 
         private void RefreshWorld()
@@ -601,6 +603,9 @@ namespace MiningTown
                 Shape("Broken chimney", PrimitiveType.Cube, new Vector3(0.9f, 1.5f, 0.7f), new Vector3(0.5f, 1.6f, 0.5f), stone, damaged.transform);
                 for (int i = 0; i < 4; i++)
                     Shape("Rubble", PrimitiveType.Cube, new Vector3(-1f + i * 0.65f, 0.35f, -1.2f), new Vector3(0.45f, 0.7f, 0.5f), stone, damaged.transform);
+                if (definition.Id == "ruins")
+                    Shape("Brass survey marker", PrimitiveType.Cube, new Vector3(0.56f, 0.95f, -1.38f),
+                        new Vector3(0.34f, 0.25f, 0.06f), gold, root.transform);
                 return;
             }
             Shape("Door", PrimitiveType.Cube, new Vector3(0, 0.8f, -1.39f), new Vector3(0.65f, 1.6f, 0.1f), timber, root.transform);
@@ -774,6 +779,7 @@ namespace MiningTown
                     else if (npcInteractionState == NpcInteractionState.TalkingToBridgeKeeper) DrawBridgeKeeperDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToMaraOutside) DrawMaraOutsideDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToLena) DrawLenaDialogue();
+                    else if (npcInteractionState == NpcInteractionState.TalkingToRowan) DrawRowanDialogue();
                     else
                     {
                         DrawHud();
@@ -845,7 +851,7 @@ namespace MiningTown
             if (!state.repairedBuildingIds.Contains(minerHouse.Id))
                 return "Repair the Old Miner's House near Main Street  ·  " + state.wood + " / " + minerHouse.WoodCost + " wood";
             if (!state.bridgeRepaired)
-                return "Repair the bridge to the northeast  ·  " + state.wood + " / " + GameRules.BridgeWoodCost + " wood";
+                return "Talk to Cal at the northeast bridge  ·  " + state.wood + " / " + GameRules.BridgeWoodCost + " wood";
             return MinecartDemoComplete
                 ? "Demo complete. Keep exploring or return to the arcade to play again."
                 : "Cross the bridge and talk to the retired miner at the arcade.";
@@ -889,14 +895,18 @@ namespace MiningTown
                     : saves.State.repairedBuildingIds.Contains(house.Id) ? " [REPAIRED]" : " [" + house.WoodCost + " wood]");
                 WorldLabel(new Vector3(house.X, 3.7f, house.Z), label);
             }
-            WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), saves.State.bridgeRepaired ? "BRIDGE OPEN" : "BROKEN BRIDGE - 12 wood");
+            string bridgeLabel = "BROKEN BRIDGE · Talk to Cal";
+            if (saves.State.bridgeRepaired) bridgeLabel = "BRIDGE OPEN";
+            WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), bridgeLabel);
             WorldLabel(new Vector3(WorldLayout.MineX, 4.5f, WorldLayout.MineDoorZ + 3), "SEALED MINE");
             if (arcadeMiner != null)
                 WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Retired miner · Arcade");
             if (bridgeKeeper != null)
-                WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Bridge keeper");
+                WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Cal · Bridge keeper");
             if (lena != null)
                 WorldLabel(lena.position + Vector3.up * 2.6f, "Lena · Caretaker");
+            if (rowan != null)
+                WorldLabel(rowan.position + Vector3.up * 2.6f, "Rowan · Surveyor");
         }
 
         private void WorldLabel(Vector3 worldPosition, string caption)

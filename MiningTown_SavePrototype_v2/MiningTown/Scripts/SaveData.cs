@@ -14,6 +14,7 @@ namespace MiningTown
         public bool houseRepaired;
         public List<string> repairedBuildingIds;
         public bool bridgeRepaired;
+        public RuinsSurveyProgress ruinsSurvey;
         public List<int> collectedWoodIds;
         public float playerX;
         public float playerY;
@@ -43,6 +44,7 @@ namespace MiningTown
                 houseRepaired = houseRepaired,
                 repairedBuildingIds = repairedBuildingIds == null ? null : new List<string>(repairedBuildingIds),
                 bridgeRepaired = bridgeRepaired,
+                ruinsSurvey = ruinsSurvey,
                 collectedWoodIds = collectedWoodIds == null ? null : new List<int>(collectedWoodIds),
                 playerX = playerX, playerY = playerY, playerZ = playerZ,
                 savedAtUtc = savedAtUtc

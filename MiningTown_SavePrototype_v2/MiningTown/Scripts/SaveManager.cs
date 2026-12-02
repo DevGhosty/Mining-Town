@@ -56,6 +56,39 @@ namespace MiningTown
 
         public void ShowMineMessage() { Status = GameRules.MineMessage; }
 
+        public void StartRuinsSurvey()
+        {
+            if (State.ruinsSurvey != RuinsSurveyProgress.NotStarted) return;
+            State.ruinsSurvey = RuinsSurveyProgress.Looking;
+            HasUnsavedChanges = true;
+            Status = RowanDialogue.Looking;
+        }
+
+        public void InspectRuins()
+        {
+            if (State.ruinsSurvey == RuinsSurveyProgress.Reported)
+            {
+                Status = RowanDialogue.Reported;
+                return;
+            }
+
+            if (State.ruinsSurvey != RuinsSurveyProgress.MarkerFound)
+            {
+                State.ruinsSurvey = RuinsSurveyProgress.MarkerFound;
+                HasUnsavedChanges = true;
+            }
+            Status = RowanDialogue.Marker;
+        }
+
+        public void ReportRuinsMarker()
+        {
+            if (State.ruinsSurvey != RuinsSurveyProgress.MarkerFound) return;
+            State.ruinsSurvey = RuinsSurveyProgress.Reported;
+            State.honor += GameRules.RuinsSurveyHonorReward;
+            HasUnsavedChanges = true;
+            Status = string.Format(RowanDialogue.Reward, GameRules.RuinsSurveyHonorReward);
+        }
+
         public void SaveLocal()
         {
             try
