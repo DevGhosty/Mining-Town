@@ -4,7 +4,11 @@ namespace MiningTown
 {
     public sealed partial class MiningTownPrototype
     {
-        private enum NpcInteractionState { Idle, TalkingToMiner, TalkingToBridgeKeeper, PlayingArcade }
+        private enum NpcInteractionState
+        {
+            Idle, TalkingToMiner, TalkingToBridgeKeeper, PlayingArcade,
+            TalkingToMaraOutside, InMaraShop, TalkingToMaraInside
+        }
 
         private NpcInteractionState npcInteractionState;
         private ArcadeDialogue.Node arcadeDialogueNode;
