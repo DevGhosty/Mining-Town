@@ -7,7 +7,7 @@ namespace MiningTown
         private enum NpcInteractionState
         {
             Idle, TalkingToMiner, TalkingToBridgeKeeper, PlayingArcade,
-            TalkingToMaraOutside, InMaraShop, TalkingToMaraInside
+            TalkingToMaraOutside, InMaraShop, TalkingToMaraInside, TalkingToLena
         }
 
         private NpcInteractionState npcInteractionState;

@@ -144,6 +144,7 @@ namespace MiningTown
             PlaceArcadeMiner();
             PlaceBridgeKeeper();
             PlaceMaraOutside();
+            PlaceLena();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -434,8 +435,17 @@ namespace MiningTown
                     target = new Target { Kind = "arcadeMiner", Prompt = "[E] Talk to the retired miner" };
                 }
             }
-            if (bridgeKeeper != null && Distance(bridgeKeeper.position.x, bridgeKeeper.position.z) < best)
-                target = new Target { Kind = "bridgeKeeper", Prompt = "[E] Talk to the bridge keeper" };
+            if (bridgeKeeper != null)
+            {
+                float distance = Distance(bridgeKeeper.position.x, bridgeKeeper.position.z);
+                if (distance < best)
+                {
+                    best = distance;
+                    target = new Target { Kind = "bridgeKeeper", Prompt = "[E] Talk to the bridge keeper" };
+                }
+            }
+            if (lena != null && Distance(lena.position.x, lena.position.z) < best)
+                target = new Target { Kind = "lena", Prompt = "[E] Talk to Lena, the caretaker" };
             return target;
         }
 
@@ -452,6 +462,7 @@ namespace MiningTown
                 case "bridge": RepairBridgeWithCue(); break;
                 case "bridgeKeeper": npcInteractionState = NpcInteractionState.TalkingToBridgeKeeper; break;
                 case "arcadeMiner": TalkToArcadeMiner(); break;
+                case "lena": TalkToLena(); break;
             }
         }
 
@@ -762,6 +773,7 @@ namespace MiningTown
                     if (npcInteractionState == NpcInteractionState.TalkingToMiner) DrawArcadeDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToBridgeKeeper) DrawBridgeKeeperDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToMaraOutside) DrawMaraOutsideDialogue();
+                    else if (npcInteractionState == NpcInteractionState.TalkingToLena) DrawLenaDialogue();
                     else
                     {
                         DrawHud();
@@ -883,6 +895,8 @@ namespace MiningTown
                 WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Retired miner · Arcade");
             if (bridgeKeeper != null)
                 WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Bridge keeper");
+            if (lena != null)
+                WorldLabel(lena.position + Vector3.up * 2.6f, "Lena · Caretaker");
         }
 
         private void WorldLabel(Vector3 worldPosition, string caption)
