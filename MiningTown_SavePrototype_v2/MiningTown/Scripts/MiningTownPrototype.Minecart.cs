@@ -1,24 +1,36 @@
 using UnityEngine;
+using BigInteger = System.Numerics.BigInteger;
 
 namespace MiningTown
 {
     public sealed partial class MiningTownPrototype
     {
-        private enum MinecartPhase { PickCart, TakeOrDouble, PickSack, Result }
+        private enum MinecartPhase { PickCart, TakeOrDouble, Spinning, Result }
 
         private static readonly string[] CartNames = { "Left cart", "Middle cart", "Right cart" };
-        private static readonly string[] MinecartCues = { "CartReveal", "SackOpen", "PrizeWin", "PrizeEmpty" };
+        private static readonly string[] MinecartCues = { "CartReveal", "WheelTick", "PrizeWin", "PrizeEmpty" };
         private static readonly Color MineGold = new Color(0.97f, 0.74f, 0.37f);
         private static readonly Color MineTeal = new Color(0.43f, 0.84f, 0.72f);
         private readonly int[] cartPrizes = new int[3];
         private readonly AudioClip[] minecartClips = new AudioClip[MinecartCues.Length];
 
+        private const float WheelSpinSeconds = 1.6f;
+        private const float WheelHoldSeconds = 0.4f;
+        private const int WheelSize = 96;
+
         private AudioSource mineMusic;
+        private Texture2D wheelTexture;
+        private int wheelChance;
+        private int spinRoll, lastWheelNotch;
+        private float spinStartedAt, wheelAngle, wheelLandingAngle;
         private bool minecartClipsLoaded;
         private GUIStyle mineScoreStyle, mineChoiceStyle;
         private SaveData minecartSession;
         private MinecartPhase minecartPhase;
-        private int revealedPrize, winningSack, roundScore, roundsPlayed, bestScore, doubleStreak, bestStreak;
+        private BigInteger revealedPrize, roundScore, bestScore;
+        private int roundsPlayed, doubleStreak, bestStreak;
+        private bool MinecartSpinning => minecartPhase == MinecartPhase.Spinning;
+        private int MinecartWinChance => 80 - 10 * Mathf.Min(doubleStreak, 7);
         private string roundResult;
         private float revealedAt;
 
@@ -30,7 +42,8 @@ namespace MiningTown
             if (minecartSession != saves.State)
             {
                 minecartSession = saves.State;
-                roundsPlayed = bestScore = doubleStreak = bestStreak = 0;
+                roundsPlayed = doubleStreak = bestStreak = 0;
+                bestScore = BigInteger.Zero;
                 StartMinecartRound();
             }
             else if (minecartPhase == MinecartPhase.Result)
@@ -42,7 +55,6 @@ namespace MiningTown
                     minecartClips[i] = Resources.Load<AudioClip>("MiningTownAudio/" + MinecartCues[i]);
                 minecartClipsLoaded = true;
             }
-
         }
 
         private void StartMinecartRound()
@@ -54,6 +66,7 @@ namespace MiningTown
                 int j = Random.Range(0, i + 1);
                 (cartPrizes[i], cartPrizes[j]) = (cartPrizes[j], cartPrizes[i]);
             }
+            doubleStreak = 0;
             minecartPhase = MinecartPhase.PickCart;
         }
 
@@ -65,30 +78,61 @@ namespace MiningTown
             PlayMinecartCue(0);
         }
 
-        private void FinishMinecartRound(int score, bool doubled)
+        private void FinishMinecartRound(BigInteger score)
         {
             roundScore = score;
             roundsPlayed++;
-            bestScore = Mathf.Max(bestScore, score);
-            doubleStreak = doubled ? doubleStreak + 1 : 0;
-            bestStreak = Mathf.Max(bestStreak, doubleStreak);
-            roundResult = doubled ? "DOUBLE PRIZE!" : score == 0 ? "The sack was empty" : "Prize kept";
+            bestScore = BigInteger.Max(bestScore, score);
+            roundResult = score.IsZero ? "The wheel landed on BUST" : "Prize banked";
             revealedAt = Time.unscaledTime;
             minecartPhase = MinecartPhase.Result;
             PlayMinecartCue(score == 0 ? 3 : 2);
         }
 
-        private void OfferSacks()
+        private void StartWheelSpin()
         {
-            winningSack = Random.Range(0, 2);
-            minecartPhase = MinecartPhase.PickSack;
+            spinRoll = Random.Range(0, 10000);
+            // A roll sets both the outcome and the pointer position on the matching wedge.
+            wheelLandingAngle = 3f * 360f + (spinRoll + 0.5f) * 0.036f;
+            wheelAngle = 18f;
+            lastWheelNotch = -1;
+            spinStartedAt = Time.unscaledTime;
+            minecartPhase = MinecartPhase.Spinning;
         }
 
-        private void OpenSack(int index)
+        private void UpdateWheelSpin()
         {
-            PlayMinecartCue(1);
-            bool doubled = index == winningSack;
-            FinishMinecartRound(doubled ? revealedPrize * 2 : 0, doubled);
+            float elapsed = Time.unscaledTime - spinStartedAt;
+            float remaining = 1f - Mathf.Clamp01(elapsed / WheelSpinSeconds);
+            wheelAngle = Mathf.Lerp(wheelLandingAngle, 18f, remaining * remaining * remaining);
+            int notch = Mathf.FloorToInt(wheelAngle / 36f);
+            if (notch != lastWheelNotch)
+            {
+                lastWheelNotch = notch;
+                PlayMinecartCue(1);
+            }
+
+            if (elapsed < WheelSpinSeconds + WheelHoldSeconds) return;
+
+            if (spinRoll >= MinecartWinChance * 100)
+            {
+                FinishMinecartRound(BigInteger.Zero);
+                return;
+            }
+
+            revealedPrize *= 2;
+            doubleStreak++;
+            bestStreak = Mathf.Max(bestStreak, doubleStreak);
+            revealedAt = Time.unscaledTime;
+            minecartPhase = MinecartPhase.TakeOrDouble;
+            PlayMinecartCue(2);
+        }
+
+        private static string MinecartPoints(BigInteger points)
+        {
+            string digits = points.ToString();
+            if (digits.Length <= 10) return digits;
+            return digits.Substring(0, 1) + "." + digits.Substring(1, 2) + "e" + (digits.Length - 1);
         }
 
         private void PlayMinecartCue(int index)
@@ -112,18 +156,20 @@ namespace MiningTown
             GUI.Label(new Rect(168, 72, 780, 28), "OLD MINE  /  RETIRED MINER", smallStyle);
             GUI.Label(new Rect(168, 106, 600, 42), "LUCKY MINECART", titleStyle);
             GUI.Label(new Rect(168, 150, 940, 30),
-                $"Rounds {roundsPlayed}     Best round {bestScore}     Double streak {doubleStreak}     Best streak {bestStreak}", textStyle);
+                $"Rounds {roundsPlayed}     Best banked {MinecartPoints(bestScore)}     Double streak {doubleStreak}     Best streak {bestStreak}", textStyle);
 
             switch (minecartPhase)
             {
                 case MinecartPhase.PickCart: DrawCartChoices(); break;
-                case MinecartPhase.TakeOrDouble: DrawPrizeChoice(); break;
-                case MinecartPhase.PickSack: DrawSackChoices(); break;
+                case MinecartPhase.TakeOrDouble:
+                case MinecartPhase.Spinning: DrawWheelChoice(); break;
                 case MinecartPhase.Result: DrawMinecartResult(); break;
             }
 
-            if (Button(new Rect(934, 69, 178, 36), "Back to miner [Esc]"))
-                ReturnToArcadeMiner();
+            GUI.enabled = !MinecartSpinning;
+            bool back = Button(new Rect(934, 69, 178, 36), "Back to miner [Esc]");
+            GUI.enabled = true;
+            if (back) ReturnToArcadeMiner();
         }
 
         private void DrawCartChoices()
@@ -154,33 +200,84 @@ namespace MiningTown
             GUI.Label(new Rect(x - 6, y - 4, 18, 24), "?", headingStyle);
         }
 
-        private void DrawPrizeChoice()
+        private void DrawWheelChoice()
         {
-            GUI.Label(new Rect(168, 201, 940, 40), "Your cart held a prize", headingStyle);
-            DrawMinecartScore(revealedPrize);
-            GUI.Label(new Rect(168, 431, 940, 38),
-                "Keep your points or pick a sealed sack. One doubles the prize. The other is empty.", textStyle);
-            if (Button(new Rect(168, 506, 447, 55), $"Keep {revealedPrize} {(revealedPrize == 1 ? "point" : "points")}", mineChoiceStyle))
-                FinishMinecartRound(revealedPrize, false);
-            if (Button(new Rect(635, 506, 477, 55), "Double or nothing", mineChoiceStyle))
-                OfferSacks();
+            bool spinning = MinecartSpinning;
+            GUI.Label(new Rect(168, 201, 940, 40),
+                spinning ? "The wheel is spinning…" : doubleStreak > 0 ? "Double! Bank it or spin again." : "Your cart held a prize", headingStyle);
+            DrawMinecartWheel(new Rect(193, 252, 336, 336), spinning ? wheelAngle : 18f);
+
+            Panel(new Rect(565, 260, 545, 177), new Color(0.06f, 0.10f, 0.11f));
+            GUI.Label(new Rect(587, 277, 501, 27), "CURRENT PRIZE", smallStyle);
+            GUI.Label(new Rect(580, 301, 515, 83), MinecartPoints(revealedPrize), mineScoreStyle);
+            GUI.Label(new Rect(587, 396, 505, 30),
+                $"{MinecartWinChance}% double  ·  {100 - MinecartWinChance}% bust", headingStyle);
+
+            if (!spinning)
+            {
+                if (Button(new Rect(565, 452, 262, 54), "Bank points", mineChoiceStyle))
+                    FinishMinecartRound(revealedPrize);
+                else if (Button(new Rect(839, 452, 271, 54), $"Spin for {MinecartPoints(revealedPrize * 2)}", mineChoiceStyle))
+                    StartWheelSpin();
+            }
+            GUI.Label(new Rect(565, 529, 545, 55), "A bust loses this round’s prize. Bank it to lock in your score.", textStyle);
+            Panel(new Rect(184, 610, 13, 13), MineTeal);
+            GUI.Label(new Rect(205, 605, 170, 25), "Double the prize", smallStyle);
+            Panel(new Rect(374, 610, 13, 13), new Color32(163, 78, 63, 255));
+            GUI.Label(new Rect(395, 605, 180, 25), "Lose the prize", smallStyle);
         }
 
-        private void DrawSackChoices()
+        private void DrawMinecartWheel(Rect rect, float angle)
         {
-            GUI.Label(new Rect(168, 201, 940, 40),
-                $"Pick a sealed sack. This round is worth {revealedPrize * 2} points or zero.", headingStyle);
-            for (int i = 0; i < 2; i++)
+            if (wheelTexture == null || wheelChance != MinecartWinChance) BuildWheelTexture();
+            GUI.DrawTexture(rect, wheelTexture);
+
+            float radians = angle * Mathf.Deg2Rad;
+            Vector2 direction = new Vector2(Mathf.Sin(radians), -Mathf.Cos(radians));
+            // Snap the moving pointer to the same pixel grid as the wheel.
+            float pixel = rect.width / WheelSize;
+            for (int point = 0; point < 5; point++)
             {
-                float x = 168 + 477 * i;
-                Panel(new Rect(x, 280, 467, 292), new Color(0.07f, 0.11f, 0.12f));
-                Panel(new Rect(x + 179, 360, 109, 80), new Color(0.56f, 0.40f, 0.25f));
-                Panel(new Rect(x + 197, 340, 73, 21), new Color(0.68f, 0.49f, 0.32f));
-                Panel(new Rect(x + 194, 357, 79, 7), MineGold);
-                if (Button(new Rect(x + 36, 490, 395, 55), i == 0 ? "Open left sack" : "Open right sack", mineChoiceStyle))
-                    OpenSack(i);
+                Vector2 location = rect.center + direction * (rect.width * (0.43f - point * 0.034f));
+                float size = (point == 4 ? 3 : 4) * pixel;
+                Panel(new Rect(Mathf.Round(location.x / pixel) * pixel - size / 2f,
+                    Mathf.Round(location.y / pixel) * pixel - size / 2f, size, size), MineGold);
             }
-            GUI.Label(new Rect(168, 610, 940, 32), "Only this round's prize is at stake.", smallStyle);
+        }
+
+        private void BuildWheelTexture()
+        {
+            if (wheelTexture == null)
+            {
+                wheelTexture = new Texture2D(WheelSize, WheelSize, TextureFormat.RGBA32, false);
+                wheelTexture.filterMode = FilterMode.Point;
+                wheelTexture.wrapMode = TextureWrapMode.Clamp;
+            }
+            wheelChance = MinecartWinChance;
+            var pixels = new Color32[WheelSize * WheelSize];
+            for (int y = 0; y < WheelSize; y++)
+            for (int x = 0; x < WheelSize; x++)
+            {
+                float dx = x + 0.5f - WheelSize / 2f;
+                float dy = y + 0.5f - WheelSize / 2f;
+                float radius = Mathf.Sqrt(dx * dx + dy * dy);
+                if (radius >= 46f) continue;
+
+                float angle = Mathf.Repeat(Mathf.Atan2(dx, dy) * Mathf.Rad2Deg, 360f);
+                bool doubleWedge = angle < wheelChance * 3.6f;
+                Color32 color = doubleWedge ? new Color32(64, 150, 129, 255) : new Color32(163, 78, 63, 255);
+                if (((x + y) & 3) == 0)
+                    color = doubleWedge ? new Color32(77, 170, 142, 255) : new Color32(179, 92, 72, 255);
+                if (Mathf.Repeat(angle + 1f, 36f) < 2f) color = new Color32(42, 57, 52, 255);
+                if (radius >= 39f) color = new Color32(107, 67, 37, 255);
+                if (radius >= 42f || radius < 11f) color = new Color32(191, 129, 63, 255);
+                if (radius >= 44.5f || radius < 6f) color = new Color32(51, 34, 30, 255);
+                if (radius >= 40f && radius < 44f && Mathf.Repeat(angle + 2.5f, 36f) < 5f)
+                    color = new Color32(247, 198, 108, 255);
+                pixels[y * WheelSize + x] = color;
+            }
+            wheelTexture.SetPixels32(pixels);
+            wheelTexture.Apply();
         }
 
         private void DrawMinecartResult()
@@ -198,13 +295,13 @@ namespace MiningTown
                 GUI.Label(new Rect(168, 610, 940, 32), "Demo complete. You can keep playing Lucky Minecart.", smallStyle);
         }
 
-        private void DrawMinecartScore(int score)
+        private void DrawMinecartScore(BigInteger score)
         {
             float reveal = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - revealedAt) / 0.28f);
             Panel(new Rect(168, 265, 944, 132), new Color(0.06f, 0.10f, 0.11f));
             Panel(new Rect(168, 393, 944 * reveal, 4), score > 0 ? MineTeal : new Color(0.55f, 0.46f, 0.38f));
             GUI.Label(new Rect(168, 269 + 17 * (1f - reveal), 944, 117),
-                $"+{score} {(score == 1 ? "point" : "points")}", mineScoreStyle);
+                $"+{MinecartPoints(score)} {(score == 1 ? "point" : "points")}", mineScoreStyle);
         }
     }
 }
