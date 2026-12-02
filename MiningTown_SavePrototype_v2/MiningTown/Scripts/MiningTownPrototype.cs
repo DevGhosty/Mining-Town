@@ -39,6 +39,9 @@ namespace MiningTown
         private float gameplayCameraSize;
         private int openingShot;
         private bool openingActive;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private bool waitingToStartOpening = true;
+#endif
         private GUIStyle openingTitleStyle, openingCaptionStyle, openingButtonStyle;
         private AudioSource introMusic, forestAmbience, restoredTownMusic;
         private AudioSource gameplayEffects;
@@ -159,6 +162,14 @@ namespace MiningTown
             gameplayEffects.playOnAwake = false;
             houseRepairCue = Resources.Load<AudioClip>("MiningTownAudio/HouseRepair");
             bridgeRepairCue = Resources.Load<AudioClip>("MiningTownAudio/BridgeRepair");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (waitingToStartOpening) return;
+#endif
+            PlayOpeningMusic();
+        }
+
+        private void PlayOpeningMusic()
+        {
             if (openingActive && introMusic != null)
             {
                 introMusic.volume = 0.32f;
@@ -178,6 +189,9 @@ namespace MiningTown
             if (player == null) return;
             if (openingActive)
             {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (waitingToStartOpening) return;
+#endif
                 if (PrototypeInput.SkipCutscenePressed()) FinishOpening();
                 else if (PrototypeInput.InteractPressed() || Time.unscaledTime - openingStartedAt >= OpeningShotDuration)
                     AdvanceOpening();
@@ -318,6 +332,9 @@ namespace MiningTown
             if (IsInMaraShop) return;
             if (openingActive)
             {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (waitingToStartOpening) return;
+#endif
                 FrameOpening();
                 return;
             }
@@ -790,6 +807,21 @@ namespace MiningTown
             Panel(new Rect(0, 0, 1280, 56), background);
             GUI.Label(new Rect(32, 12, 350, 32), "Mining Town", openingCaptionStyle);
             Panel(new Rect(0, 552, 1280, 168), background);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (waitingToStartOpening)
+            {
+                GUI.Label(new Rect(32, 566, 820, 38), "Welcome to Mining Town", openingTitleStyle);
+                GUI.Label(new Rect(32, 612, 835, 82), "Use WASD or the arrow keys to move and E to interact.", openingCaptionStyle);
+                if (Button(new Rect(1090, 631, 158, 42), "Begin", openingButtonStyle))
+                {
+                    // The browser requires a player gesture before it can play audio.
+                    waitingToStartOpening = false;
+                    openingStartedAt = Time.unscaledTime;
+                    PlayOpeningMusic();
+                }
+                return;
+            }
+#endif
             GUI.Label(new Rect(32, 566, 820, 38), OpeningTitles[openingShot], openingTitleStyle);
             GUI.Label(new Rect(32, 612, 835, 82), OpeningCaptions[openingShot], openingCaptionStyle);
             string next = openingShot == OpeningCaptions.Length - 1 ? "Enter town [E]" : "Continue [E]";
@@ -847,9 +879,13 @@ namespace MiningTown
             GUI.enabled = pendingAction == null;
             if (Button(new Rect(46, 213, 146, 42), "Save")) saves.SaveLocal();
             if (Button(new Rect(208, 213, 146, 42), "Load")) ConfirmIfDirty("Load saved progress?", saves.LoadLocal);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            GUI.Label(new Rect(46, 275, 308, 82), "Saves are stored in this browser.", smallStyle);
+#else
             if (Button(new Rect(46, 271, 308, 42), "Export Saved Game")) saves.ExportJson();
             if (Button(new Rect(46, 329, 308, 42), "Import Saved Game")) ConfirmIfDirty("Import saved progress?", saves.ImportJson);
             if (Button(new Rect(46, 387, 308, 42), "Open Folder")) saves.OpenSaveFolder();
+#endif
             if (Button(new Rect(46, 445, 308, 42), "New Session"))
             { pendingTitle = "Start a fresh session?"; pendingAction = saves.NewSession; }
             if (Button(new Rect(46, 513, 308, 42), "Return to Game [M]")) menuOpen = false;

@@ -1,6 +1,14 @@
 # Mining-Town
 CSS 385 Project, Mining Town Story Based Game
 
+## Browser demo
+
+Run `./scripts/prepare-unity-project.sh /path/to/empty-project` to assemble the demo project from this checkout. Open it with the Unity version in `UnityProject/ProjectSettings/ProjectVersion.txt` and install the Web Build Support module. The demo scene is already enabled for builds.
+
+The **Mining Town WebGL** GitHub Actions workflow runs for pushes to `main` and saves a browser ZIP after every successful build. Set the `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` repository secrets as described in the [GameCI setup guide](https://game.ci/docs/github/builder/). For publishing, set the `ITCH_GAME` repository variable to the itch.io project slug (for example, `account/mining-town`) and set the `BUTLER_API_KEY` repository secret. The workflow updates the project's `html5` upload channel.
+
+On itch.io, set the project kind to **HTML** and mark the `html5` upload **This file will be played in the browser** after its first push. Preview the game on the itch.io page before sharing the link. Include the audio and sprite credits below on the release page.
+
 ## Audio credits
 
 - [Windswept](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100757) by Kevin MacLeod (incompetech.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The opening excerpt was trimmed to 26 seconds.

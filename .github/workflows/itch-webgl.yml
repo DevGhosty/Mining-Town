@@ -1,0 +1,64 @@
+name: Mining Town WebGL
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mining-town-webgl-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare Unity project
+        run: ./scripts/prepare-unity-project.sh .unity-build-project
+
+      - name: Build WebGL
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .unity-build-project
+          targetPlatform: WebGL
+          buildName: MiningTown
+          buildMethod: MiningTown.Editor.MiningTownWebBuild.Build
+          versioning: None
+
+      - name: Check and package the browser build
+        run: |
+          cd build/WebGL/MiningTown
+          test -s index.html
+          grep -Fxq '      config.autoSyncPersistentDataPath = true;' index.html
+          test -n "$(find Build -name '*.wasm' -size +0c -print -quit)"
+          zip -qr "$RUNNER_TEMP/Mining-Town-WebGL.zip" index.html Build TemplateData
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Mining-Town-WebGL
+          path: ${{ runner.temp }}/Mining-Town-WebGL.zip
+
+      - name: Publish to itch.io
+        if: github.ref == 'refs/heads/main' && vars.ITCH_GAME != ''
+        env:
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          test -n "$BUTLER_API_KEY" || { echo "::error::Set the BUTLER_API_KEY Actions secret."; exit 1; }
+          curl --fail --silent --show-error --location --retry 3 \
+            https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default \
+            --output "$RUNNER_TEMP/butler.zip"
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" push "$RUNNER_TEMP/Mining-Town-WebGL.zip" "${ITCH_GAME}:html5"
