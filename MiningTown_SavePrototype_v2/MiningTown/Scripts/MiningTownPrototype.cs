@@ -142,6 +142,7 @@ namespace MiningTown
             SnapCamera();
             ApplyExplorerArt();
             PlaceArcadeMiner();
+            PlaceBridgeKeeper();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -181,13 +182,13 @@ namespace MiningTown
                     AdvanceOpening();
                 return;
             }
-            if (arcadeNpcState != ArcadeNpcState.Idle)
+            if (npcInteractionState != NpcInteractionState.Idle)
             {
                 if (ArcadeIsOpen && MinecartSpinning) UpdateWheelSpin();
                 if (PrototypeInput.SkipCutscenePressed())
                 {
                     if (ArcadeIsOpen) ReturnToArcadeMiner();
-                    else ChooseArcadeDialogue(ArcadeDialogue.Action.Leave);
+                    else npcInteractionState = NpcInteractionState.Idle;
                 }
                 return;
             }
@@ -406,15 +407,23 @@ namespace MiningTown
                     ? "Bridge restored. You can cross the river."
                     : "[E] Repair bridge (" + saves.State.wood + " / " + GameRules.BridgeWoodCost + " wood)" };
             }
-            if (saves.State.bridgeRepaired && arcadeMiner != null &&
-                Distance(arcadeMiner.position.x, arcadeMiner.position.z) < best)
-                target = new Target { Kind = "arcadeMiner", Prompt = "[E] Talk to the retired miner" };
+            if (saves.State.bridgeRepaired && arcadeMiner != null)
+            {
+                float distance = Distance(arcadeMiner.position.x, arcadeMiner.position.z);
+                if (distance < best)
+                {
+                    best = distance;
+                    target = new Target { Kind = "arcadeMiner", Prompt = "[E] Talk to the retired miner" };
+                }
+            }
+            if (bridgeKeeper != null && Distance(bridgeKeeper.position.x, bridgeKeeper.position.z) < best)
+                target = new Target { Kind = "bridgeKeeper", Prompt = "[E] Talk to the bridge keeper" };
             return target;
         }
 
         private void Interact()
         {
-            if (menuOpen || mapOpen || pendingAction != null || arcadeNpcState != ArcadeNpcState.Idle) return;
+            if (menuOpen || mapOpen || pendingAction != null || npcInteractionState != NpcInteractionState.Idle) return;
             Target target = NearestTarget();
             switch (target.Kind)
             {
@@ -424,13 +433,18 @@ namespace MiningTown
                     saves.RepairBuilding(target.Id);
                     if (saves.State.repairedBuildingIds.Count > repairedCount) PlayGameplayEffect(houseRepairCue);
                     break;
-                case "bridge":
-                    bool bridgeWasRepaired = saves.State.bridgeRepaired;
-                    saves.RepairBridge();
-                    if (!bridgeWasRepaired && saves.State.bridgeRepaired) PlayGameplayEffect(bridgeRepairCue);
-                    break;
+                case "bridge": RepairBridgeWithCue(); break;
+                case "bridgeKeeper": npcInteractionState = NpcInteractionState.TalkingToBridgeKeeper; break;
                 case "arcadeMiner": TalkToArcadeMiner(); break;
             }
+        }
+
+        private void RepairBridgeWithCue()
+        {
+            bool bridgeWasRepaired = saves.State.bridgeRepaired;
+            saves.RepairBridge();
+            if (!bridgeWasRepaired && saves.State.bridgeRepaired)
+                PlayGameplayEffect(bridgeRepairCue);
         }
 
         private void RefreshWorld()
@@ -719,7 +733,8 @@ namespace MiningTown
                 else
                 {
                     DrawWorldLabels();
-                    if (arcadeNpcState == ArcadeNpcState.Talking) DrawArcadeDialogue();
+                    if (npcInteractionState == NpcInteractionState.TalkingToMiner) DrawArcadeDialogue();
+                    else if (npcInteractionState == NpcInteractionState.TalkingToBridgeKeeper) DrawBridgeKeeperDialogue();
                     else
                     {
                         DrawHud();
@@ -837,6 +852,8 @@ namespace MiningTown
             WorldLabel(new Vector3(WorldLayout.MineX, 4.5f, WorldLayout.MineDoorZ + 3), "SEALED MINE");
             if (arcadeMiner != null)
                 WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Retired miner · Arcade");
+            if (bridgeKeeper != null)
+                WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Bridge keeper");
         }
 
         private void WorldLabel(Vector3 worldPosition, string caption)
