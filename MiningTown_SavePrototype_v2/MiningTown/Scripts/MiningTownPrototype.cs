@@ -145,6 +145,7 @@ namespace MiningTown
             PlaceBridgeKeeper();
             PlaceMaraOutside();
             PlaceLena();
+            PlaceRowan();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -412,9 +413,14 @@ namespace MiningTown
                         target = new Target { Kind = "mara", Prompt = "[E] Talk to Mara, the shopkeeper" };
                     continue;
                 }
-                string prompt = !house.CanRepair ? "[E] Inspect the abandoned ruins"
-                    : saves.State.repairedBuildingIds.Contains(house.Id) ? house.Name + " is restored."
-                    : "[E] Repair " + house.Name + " (" + saves.State.wood + " / " + house.WoodCost + " wood)";
+                if (house.Id == "ruins")
+                {
+                    target = new Target { Kind = "ruins", Prompt = "[E] Inspect the abandoned ruins" };
+                    continue;
+                }
+                string prompt = house.Name + " is restored.";
+                if (!saves.State.repairedBuildingIds.Contains(house.Id))
+                    prompt = "[E] Repair " + house.Name + " (" + saves.State.wood + " / " + house.WoodCost + " wood)";
                 target = new Target { Kind = "house", Id = house.Id, Prompt = prompt };
             }
             float bridgeDistance = Mathf.Min(Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ),
@@ -444,8 +450,17 @@ namespace MiningTown
                     target = new Target { Kind = "bridgeKeeper", Prompt = "[E] Talk to the bridge keeper" };
                 }
             }
-            if (lena != null && Distance(lena.position.x, lena.position.z) < best)
-                target = new Target { Kind = "lena", Prompt = "[E] Talk to Lena, the caretaker" };
+            if (lena != null)
+            {
+                float distance = Distance(lena.position.x, lena.position.z);
+                if (distance < best)
+                {
+                    best = distance;
+                    target = new Target { Kind = "lena", Prompt = "[E] Talk to Lena, the caretaker" };
+                }
+            }
+            if (rowan != null && Distance(rowan.position.x, rowan.position.z) < best)
+                target = new Target { Kind = "rowan", Prompt = "[E] Talk to Rowan, the surveyor" };
             return target;
         }
 
@@ -457,12 +472,14 @@ namespace MiningTown
             {
                 case "wood": saves.Collect(target.NodeId); break;
                 case "house": RepairHouseWithCue(target.Id); break;
+                case "ruins": saves.InspectRuins(); break;
                 case "mara": npcInteractionState = NpcInteractionState.TalkingToMaraOutside; break;
                 case "enterShop": EnterMaraShop(); break;
                 case "bridge": RepairBridgeWithCue(); break;
                 case "bridgeKeeper": npcInteractionState = NpcInteractionState.TalkingToBridgeKeeper; break;
                 case "arcadeMiner": TalkToArcadeMiner(); break;
                 case "lena": TalkToLena(); break;
+                case "rowan": npcInteractionState = NpcInteractionState.TalkingToRowan; break;
             }
         }
 
@@ -601,6 +618,9 @@ namespace MiningTown
                 Shape("Broken chimney", PrimitiveType.Cube, new Vector3(0.9f, 1.5f, 0.7f), new Vector3(0.5f, 1.6f, 0.5f), stone, damaged.transform);
                 for (int i = 0; i < 4; i++)
                     Shape("Rubble", PrimitiveType.Cube, new Vector3(-1f + i * 0.65f, 0.35f, -1.2f), new Vector3(0.45f, 0.7f, 0.5f), stone, damaged.transform);
+                if (definition.Id == "ruins")
+                    Shape("Brass survey marker", PrimitiveType.Cube, new Vector3(0.56f, 0.95f, -1.38f),
+                        new Vector3(0.34f, 0.25f, 0.06f), gold, root.transform);
                 return;
             }
             Shape("Door", PrimitiveType.Cube, new Vector3(0, 0.8f, -1.39f), new Vector3(0.65f, 1.6f, 0.1f), timber, root.transform);
@@ -774,6 +794,7 @@ namespace MiningTown
                     else if (npcInteractionState == NpcInteractionState.TalkingToBridgeKeeper) DrawBridgeKeeperDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToMaraOutside) DrawMaraOutsideDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToLena) DrawLenaDialogue();
+                    else if (npcInteractionState == NpcInteractionState.TalkingToRowan) DrawRowanDialogue();
                     else
                     {
                         DrawHud();
@@ -897,6 +918,8 @@ namespace MiningTown
                 WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Bridge keeper");
             if (lena != null)
                 WorldLabel(lena.position + Vector3.up * 2.6f, "Lena · Caretaker");
+            if (rowan != null)
+                WorldLabel(rowan.position + Vector3.up * 2.6f, "Rowan · Surveyor");
         }
 
         private void WorldLabel(Vector3 worldPosition, string caption)

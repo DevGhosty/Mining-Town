@@ -12,6 +12,7 @@ namespace MiningTown
         public const int HouseHonorReward = 20;
         public const int BridgeWoodCost = 12;
         public const int BridgeHonorReward = 20;
+        public const int RuinsSurveyHonorReward = 10;
         public const int RepairableHouseCount = 4;
         public const string MineMessage = "The old mine is boarded up. The repaired crossing gives the town a way back here when it is ready.";
 
@@ -80,6 +81,8 @@ namespace MiningTown
             if (data == null) error = "The save is empty.";
             else if (data.gameId != GameId) error = "This is not a Mining Town save.";
             else if (data.version != SaveVersion) error = "Unsupported save version: " + data.version + ".";
+            else if (!Enum.IsDefined(typeof(RuinsSurveyProgress), data.ruinsSurvey))
+                error = "Unknown ruins survey progress.";
             else if (data.collectedWoodIds == null || data.repairedBuildingIds == null)
                 error = "A required progress list is missing.";
             else
@@ -102,6 +105,8 @@ namespace MiningTown
                     spent += building.WoodCost;
                 }
                 int expectedHonor = repairs.Count * HouseHonorReward + (data.bridgeRepaired ? BridgeHonorReward : 0);
+                if (data.ruinsSurvey == RuinsSurveyProgress.Reported)
+                    expectedHonor += RuinsSurveyHonorReward;
                 if (data.wood < 0 || data.wood != nodes.Count * WoodPerNode - spent || data.honor != expectedHonor
                     || data.houseRepaired != repairs.Contains("miner"))
                     error = "Resources, Honor and repairs do not match.";
