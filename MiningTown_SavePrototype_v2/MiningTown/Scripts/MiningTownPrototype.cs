@@ -143,6 +143,7 @@ namespace MiningTown
             ApplyExplorerArt();
             PlaceArcadeMiner();
             PlaceBridgeKeeper();
+            PlaceMaraOutside();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -180,6 +181,11 @@ namespace MiningTown
                 if (PrototypeInput.SkipCutscenePressed()) FinishOpening();
                 else if (PrototypeInput.InteractPressed() || Time.unscaledTime - openingStartedAt >= OpeningShotDuration)
                     AdvanceOpening();
+                return;
+            }
+            if (IsInMaraShop)
+            {
+                UpdateMaraShop();
                 return;
             }
             if (npcInteractionState != NpcInteractionState.Idle)
@@ -309,6 +315,7 @@ namespace MiningTown
         {
             if (sceneCamera == null || player == null) return;
             UpdateExplorerArt();
+            if (IsInMaraShop) return;
             if (openingActive)
             {
                 FrameOpening();
@@ -391,8 +398,19 @@ namespace MiningTown
             foreach (BuildingDefinition house in WorldLayout.Buildings)
             {
                 float distance = Distance(house.DoorX, house.DoorZ);
+                bool isShop = house.Id == ShopBuildingId && maraOutside != null;
+                if (isShop && !MaraShopRepaired)
+                    distance = Mathf.Min(distance, Distance(maraOutside.position.x, maraOutside.position.z));
                 if (distance >= best) continue;
                 best = distance;
+                if (isShop)
+                {
+                    if (MaraShopRepaired)
+                        target = new Target { Kind = "enterShop", Prompt = "[E] Enter Mara's shop" };
+                    else
+                        target = new Target { Kind = "mara", Prompt = "[E] Talk to Mara, the shopkeeper" };
+                    continue;
+                }
                 string prompt = !house.CanRepair ? "[E] Inspect the abandoned ruins"
                     : saves.State.repairedBuildingIds.Contains(house.Id) ? house.Name + " is restored."
                     : "[E] Repair " + house.Name + " (" + saves.State.wood + " / " + house.WoodCost + " wood)";
@@ -428,15 +446,21 @@ namespace MiningTown
             switch (target.Kind)
             {
                 case "wood": saves.Collect(target.NodeId); break;
-                case "house":
-                    int repairedCount = saves.State.repairedBuildingIds.Count;
-                    saves.RepairBuilding(target.Id);
-                    if (saves.State.repairedBuildingIds.Count > repairedCount) PlayGameplayEffect(houseRepairCue);
-                    break;
+                case "house": RepairHouseWithCue(target.Id); break;
+                case "mara": npcInteractionState = NpcInteractionState.TalkingToMaraOutside; break;
+                case "enterShop": EnterMaraShop(); break;
                 case "bridge": RepairBridgeWithCue(); break;
                 case "bridgeKeeper": npcInteractionState = NpcInteractionState.TalkingToBridgeKeeper; break;
                 case "arcadeMiner": TalkToArcadeMiner(); break;
             }
+        }
+
+        private void RepairHouseWithCue(string buildingId)
+        {
+            int repairedCount = saves.State.repairedBuildingIds.Count;
+            saves.RepairBuilding(buildingId);
+            if (saves.State.repairedBuildingIds.Count > repairedCount)
+                PlayGameplayEffect(houseRepairCue);
         }
 
         private void RepairBridgeWithCue()
@@ -462,6 +486,7 @@ namespace MiningTown
             }
             brokenBridge.SetActive(!saves.State.bridgeRepaired);
             fixedBridge.SetActive(saves.State.bridgeRepaired);
+            UpdateMaraOutside();
             if (teleport) SnapCamera();
         }
 
@@ -730,11 +755,13 @@ namespace MiningTown
             {
                 Styles();
                 if (ArcadeIsOpen) DrawMinecart();
+                else if (IsInMaraShop) DrawMaraShop();
                 else
                 {
                     DrawWorldLabels();
                     if (npcInteractionState == NpcInteractionState.TalkingToMiner) DrawArcadeDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToBridgeKeeper) DrawBridgeKeeperDialogue();
+                    else if (npcInteractionState == NpcInteractionState.TalkingToMaraOutside) DrawMaraOutsideDialogue();
                     else
                     {
                         DrawHud();
@@ -844,7 +871,9 @@ namespace MiningTown
         {
             foreach (BuildingDefinition house in WorldLayout.Buildings)
             {
-                string label = house.Name + (!house.CanRepair ? " [LOCKED]"
+                string name = house.Name;
+                if (house.Id == ShopBuildingId) name = "Mara's Shop";
+                string label = name + (!house.CanRepair ? " [LOCKED]"
                     : saves.State.repairedBuildingIds.Contains(house.Id) ? " [REPAIRED]" : " [" + house.WoodCost + " wood]");
                 WorldLabel(new Vector3(house.X, 3.7f, house.Z), label);
             }
