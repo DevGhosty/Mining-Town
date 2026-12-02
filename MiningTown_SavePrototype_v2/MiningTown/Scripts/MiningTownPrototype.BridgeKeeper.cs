@@ -25,7 +25,10 @@ namespace MiningTown
             {
                 GUI.enabled = saves.State.wood >= GameRules.BridgeWoodCost;
                 if (Button(new Rect(262, 592, 242, 42), BridgeKeeperDialogue.Repair))
-                    RepairBridgeWithCue();
+                {
+                    saves.RepairBridge();
+                    if (saves.State.bridgeRepaired) PlayGameplayEffect(bridgeRepairCue);
+                }
                 GUI.enabled = true;
             }
 
