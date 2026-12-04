@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
+using System.Numerics;
 
 namespace MiningTown
 {
@@ -125,8 +127,22 @@ namespace MiningTown
                     error = "The saved player position is not accessible.";
             }
             if (error != null) return false;
+            if (!TryReadBankedScore(data, out BigInteger score) || data.minecartBestDoubleStreak < 0
+                || (data.minecartRounds == 0 && (score > 0 || data.minecartBestDoubleStreak > 0))
+                || !WorldLayout.Finite(data.activePlaySeconds) || data.activePlaySeconds < 0)
+            {
+                error = "Invalid arcade records or active play time.";
+                return false;
+            }
             if (!ExpansionRules.Validate(data, out error)) return false;
             return TownNpcRules.Validate(data, out error);
+        }
+
+        public static bool TryReadBankedScore(SaveData data, out BigInteger score)
+        {
+            score = BigInteger.Zero;
+            if (string.IsNullOrEmpty(data.minecartBestBanked)) return true;
+            return BigInteger.TryParse(data.minecartBestBanked, NumberStyles.None, CultureInfo.InvariantCulture, out score);
         }
 
         public static SaveData UpgradeIfNeeded(SaveData input)

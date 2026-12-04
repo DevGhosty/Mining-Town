@@ -16,6 +16,7 @@ namespace MiningTown
         private Transform maraOutside;
         private GameObject maraShopRoom;
         private float outsideCameraSize;
+        private bool maraStoryOpen;
 
         private bool MaraShopRepaired => saves.State.repairedBuildingIds.Contains(ShopBuildingId);
 
@@ -28,7 +29,7 @@ namespace MiningTown
             HouseView shop = houses.Find(house => house.Id == ShopBuildingId);
             if (shop == null) return;
             Vector3 position = shop.Root.TransformPoint(new Vector3(1.3f, 0.05f, -2.65f));
-            maraOutside = PlaceTownNpc("Mara", position, new Color(1f, 0.77f, 0.84f));
+            maraOutside = PlaceResident("Mara", position, new Color(1f, 0.77f, 0.84f), ResidentPortrait.Mara);
             UpdateMaraOutside();
         }
 
@@ -85,10 +86,12 @@ namespace MiningTown
 
         private void MoveInsideMaraShop(Vector2 step)
         {
+            Vector3 previous = player.position;
             Vector3 position = player.position - ShopRoomPosition;
             position.x = Mathf.Clamp(position.x + step.x, -ShopHalfWidth, ShopHalfWidth);
             position.z = Mathf.Clamp(position.z + step.y, ShopFront, ShopCounter);
             player.position = ShopRoomPosition + position;
+            if (player.position != previous) saves.RecordActivePlay(Time.unscaledDeltaTime);
         }
 
         private bool NearShopSpot(Vector3 spot)
@@ -100,7 +103,11 @@ namespace MiningTown
         private void InteractInsideMaraShop()
         {
             if (NearShopSpot(ShopDoorPosition)) LeaveMaraShop();
-            else if (NearShopSpot(ShopCounterPosition)) npcInteractionState = NpcInteractionState.TalkingToMaraInside;
+            else if (NearShopSpot(ShopCounterPosition))
+            {
+                maraStoryOpen = false;
+                npcInteractionState = NpcInteractionState.TalkingToMaraInside;
+            }
         }
 
         private void DrawMaraShop()
@@ -110,10 +117,15 @@ namespace MiningTown
                 string line = string.Format(ValleyDialogue.MaraSeeds, TownNpcRules.SeedPrice);
                 if (saves.State.beansPlanted) line = ValleyDialogue.MaraPlanted;
                 else if (saves.State.beanSeedsPurchased) line = ValleyDialogue.MaraSold;
+                if (maraStoryOpen) line = MaraDialogue.CounterStory;
                 DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", line);
-                if (!saves.State.beanSeedsPurchased)
+                if (!saves.State.beanSeedsPurchased && !maraStoryOpen)
                     DrawTownAction(262, "Buy bean seeds", TownAction.BuySeeds);
-                if (Button(new Rect(519, 592, 242, 42), "See you later [Esc]"))
+                string storyLabel = "Ask about the shop";
+                if (maraStoryOpen) storyLabel = "Back";
+                if (Button(new Rect(519, 592, 242, 42), storyLabel))
+                    maraStoryOpen = !maraStoryOpen;
+                if (Button(new Rect(776, 592, 242, 42), "See you later [Esc]"))
                     npcInteractionState = NpcInteractionState.InMaraShop;
                 return;
             }
@@ -184,8 +196,8 @@ namespace MiningTown
             Shape("Welcome mat", PrimitiveType.Cube, new Vector3(0, 0.01f, -3.4f),
                 new Vector3(1.9f, 0.05f, 0.65f), rug, room);
 
-            Transform mara = PlaceTownNpc("Mara behind the counter", ShopRoomPosition + new Vector3(0, 0.05f, 2.8f),
-                new Color(1f, 0.77f, 0.84f));
+            Transform mara = PlaceResident("Mara behind the counter", ShopRoomPosition + new Vector3(0, 0.05f, 2.8f),
+                new Color(1f, 0.77f, 0.84f), ResidentPortrait.Mara);
             mara.SetParent(room, true);
         }
     }

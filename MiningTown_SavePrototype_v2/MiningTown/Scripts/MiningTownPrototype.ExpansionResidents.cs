@@ -6,14 +6,15 @@ namespace MiningTown
     {
         private Transform nora, inez;
         private GameObject beanVines;
-        private bool showWorkOrder;
+        private bool residentDetailsOpen;
 
         private void BuildExpansionResidents()
         {
-            nora = PlaceTownNpc("Nora, gardener", new Vector3(13.3f, 0.05f, -30f), new Color(0.72f, 0.90f, 0.46f));
+            nora = PlaceResident("Nora, gardener", new Vector3(13.3f, 0.05f, -30f),
+                new Color(0.72f, 0.90f, 0.46f), ResidentPortrait.Nora);
             BuildingDefinition station = WorldLayout.FindBuilding("station");
-            inez = PlaceTownNpc("Inez, electrician", new Vector3(station.DoorX + 2.9f, 0.05f, station.DoorZ - 0.9f),
-                new Color(0.75f, 0.67f, 0.96f));
+            inez = PlaceResident("Inez, electrician", new Vector3(station.DoorX + 2.9f, 0.05f, station.DoorZ - 0.9f),
+                new Color(0.75f, 0.67f, 0.96f), ResidentPortrait.Inez);
 
             Transform plot = Group("Community bean row").transform;
             plot.position = new Vector3(12.5f, 0, -33);
@@ -37,7 +38,7 @@ namespace MiningTown
 
         private void TalkToExpansionResident(bool talkingToNora)
         {
-            showWorkOrder = false;
+            residentDetailsOpen = false;
             npcInteractionState = NpcInteractionState.TalkingToInez;
             if (talkingToNora) npcInteractionState = NpcInteractionState.TalkingToNora;
         }
@@ -59,32 +60,51 @@ namespace MiningTown
             else if (state.beansPlanted) line = ValleyDialogue.NoraPlanted;
             else if (state.gardenPromised && state.beanSeedsPurchased) line = ValleyDialogue.NoraReady;
             else if (state.gardenPromised) line = ValleyDialogue.NoraWaiting;
+            if (residentDetailsOpen)
+                line = string.Format(ValleyDialogue.NoraVote, TownNpcRules.ElectionHonor);
 
             DrawNpcDialoguePanel("SOUTH GARDEN", "Nora, gardener and town clerk", line);
+            if (residentDetailsOpen)
+            {
+                if (Button(new Rect(519, 592, 242, 42), "Back")) residentDetailsOpen = false;
+                return;
+            }
             if (!state.gardenPromised)
                 DrawTownAction(262, "I’ll get the seeds", TownAction.AcceptGarden);
             else if (state.beanSeedsPurchased && !state.beansPlanted)
                 DrawTownAction(262, "Plant the beans", TownAction.PlantSeeds);
             if (state.powerRestored && !state.electedMayor)
                 DrawTownAction(519, "Stand for mayor", TownAction.HoldVote);
+            else if (!state.electedMayor && Button(new Rect(519, 592, 242, 42), "Ask about the town vote"))
+                residentDetailsOpen = true;
         }
 
         private void DrawInezDialogue()
         {
             SaveData state = saves.State;
             string line = ValleyDialogue.InezGreeting;
-            if (state.powerRestored) line = ValleyDialogue.InezDone;
-            else if (showWorkOrder)
+            if (state.powerRestored)
+            {
+                line = ValleyDialogue.InezDone;
+                if (residentDetailsOpen) line = ValleyDialogue.InezLetter;
+            }
+            else if (residentDetailsOpen)
             {
                 if (ExpansionRules.CanRestorePower(state, out line))
                     line = "Everything is ready. We can close the switch.";
             }
 
             DrawNpcDialoguePanel("NORTH POWER STATION", "Inez, electrician", line);
-            if (state.powerRestored) return;
-            DrawTownAction(262, "Restore power", TownAction.RestorePower);
-            if (Button(new Rect(519, 592, 242, 42), "Check the work order"))
-                showWorkOrder = true;
+            if (!state.powerRestored)
+            {
+                DrawTownAction(262, "Restore power", TownAction.RestorePower);
+                if (state.powerRestored) residentDetailsOpen = false;
+            }
+            string details = "Check the work order";
+            if (state.powerRestored) details = "Read the old letter";
+            if (residentDetailsOpen) details = "Back";
+            if (Button(new Rect(519, 592, 242, 42), details))
+                residentDetailsOpen = !residentDetailsOpen;
         }
 
         private void DrawTownAction(float x, string label, TownAction action)
@@ -113,11 +133,61 @@ namespace MiningTown
             else if (state.beanSeedsPurchased) garden = "Bring the seed packet to Nora.";
             else if (state.gardenPromised) garden = "Buy beans at Mara’s counter.";
 
-            Panel(new Rect(32, 72, 314, 152), new Color(0.07f, 0.13f, 0.15f, 0.97f));
-            GUI.Label(new Rect(49, 88, 280, 28), "South garden", headingStyle);
-            GUI.Label(new Rect(49, 123, 280, 65), garden, textStyle);
-            if (state.powerRestored && !state.electedMayor)
-                GUI.Label(new Rect(49, 183, 280, 32), "Town vote: " + TownNpcRules.ElectionHonor + " Honor", smallStyle);
+            Panel(new Rect(915, 320, 340, 141), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            GUI.Label(new Rect(933, 333, 303, 28), "South garden", headingStyle);
+            GUI.Label(new Rect(933, 367, 303, 55), garden, textStyle);
+            string vote = "Town vote opens once power is restored.";
+            if (state.electedMayor) vote = "You were elected mayor.";
+            else if (state.powerRestored) vote = "Town vote: " + state.honor + " / " + TownNpcRules.ElectionHonor + " Honor";
+            GUI.Label(new Rect(933, 425, 303, 26), vote, smallStyle);
+        }
+
+        private void DrawRestorationChecklist()
+        {
+            SaveData state = saves.State;
+            Panel(new Rect(25, 47, 340, 590), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            GUI.Label(new Rect(43, 60, 303, 30), "Restore the valley", headingStyle);
+            float y = 100;
+            DrawChecklistItem(ref y, "Clear the western trail", state.forestTrailCleared);
+            DrawChecklistItem(ref y, "Recover the forester’s tools", ExpansionRules.Has(state, "tools"));
+            DrawChecklistItem(ref y, "Repair the bridge with Cal", state.bridgeRepaired);
+            DrawChecklistItem(ref y, "Get Eli’s supply map", state.minecartRounds > 0);
+            int parts = ExpansionRules.Parts(state);
+            DrawChecklistItem(ref y, "Find electrical parts (" + parts + "/3)", parts == 3);
+            DrawChecklistItem(ref y, "Restore town power with Inez", state.powerRestored);
+            GUI.Label(new Rect(43, y + 11, 303, 26), "Buildings repaired: " + state.repairedBuildingIds.Count
+                + "/" + GameRules.RepairableHouseCount, headingStyle);
+            y += 46;
+            foreach (BuildingDefinition building in WorldLayout.Buildings)
+                if (building.CanRepair)
+                    DrawChecklistItem(ref y, building.Name, ExpansionRules.Repaired(state, building.Id));
+        }
+
+        private void DrawChecklistItem(ref float y, string label, bool complete)
+        {
+            string mark = "[  ] ";
+            if (complete) mark = "[x] ";
+            GUI.Label(new Rect(43, y, 303, 26), mark + label, textStyle);
+            y += 27;
+        }
+
+        private void DrawResidentDirectory()
+        {
+            Panel(new Rect(915, 47, 340, 255), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            GUI.Label(new Rect(933, 60, 303, 30), "Townspeople", headingStyle);
+            string mara = "Mara · Workshop House entrance";
+            if (MaraShopRepaired) mara = "Mara · Inside Workshop House";
+            const string remainingResidents = "\nLena · Old Miner’s House\nRowan · Abandoned Ruins\nNora · South garden\nInez · North Power Station";
+            GUI.Label(new Rect(933, 100, 303, 180),
+                "Cal · South bridge approach\nEli · Arcade by the old mine\n" + mara + remainingResidents, textStyle);
+
+            Panel(new Rect(915, 480, 340, 107), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            GUI.Label(new Rect(933, 493, 303, 28), "Exploration", headingStyle);
+            float minutes = Mathf.Floor(saves.State.activePlaySeconds / 60);
+            int seconds = (int)(saves.State.activePlaySeconds % 60);
+            GUI.Label(new Rect(933, 527, 303, 47),
+                "Town memories: " + saves.State.inspectedLandmarkIds.Count + "/3\nActive play: "
+                + minutes.ToString("0") + ":" + seconds.ToString("00"), smallStyle);
         }
     }
 }

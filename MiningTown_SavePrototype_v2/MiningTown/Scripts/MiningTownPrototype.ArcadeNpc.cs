@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MiningTown
@@ -14,12 +15,59 @@ namespace MiningTown
         private ArcadeDialogue.Node arcadeDialogueNode;
         private Transform arcadeMiner;
 
+        // The order matches the columns of the townspeople sprite sheet.
+        private enum ResidentPortrait { Cal, Mara, Eli, Nora, Inez }
+        private readonly Sprite[,] residentFrames = new Sprite[5, 2];
+        private readonly List<SpriteRenderer> residentRenderers = new List<SpriteRenderer>();
+        private readonly List<ResidentPortrait> residentPortraits = new List<ResidentPortrait>();
+        private Texture2D residentsAtlas;
+
         private bool ArcadeIsOpen => npcInteractionState == NpcInteractionState.PlayingArcade;
 
         private void PlaceArcadeMiner()
         {
             var position = new Vector3(WorldLayout.MineX - 1.5f, 0.05f, WorldLayout.MineDoorZ + 0.3f);
-            arcadeMiner = PlaceTownNpc("Eli, retired miner", position, new Color(0.95f, 0.77f, 0.59f));
+            arcadeMiner = PlaceResident("Eli, retired miner", position, new Color(0.95f, 0.77f, 0.59f), ResidentPortrait.Eli);
+        }
+
+        private Transform PlaceResident(string name, Vector3 position, Color fallbackTint, ResidentPortrait portrait)
+        {
+            if (residentsAtlas == null)
+                residentsAtlas = Resources.Load<Texture2D>("MiningTownNPC/Townspeople");
+            if (residentsAtlas == null || sceneCamera == null)
+                return PlaceTownNpc(name, position, fallbackTint);
+
+            int column = (int)portrait;
+            if (residentFrames[column, 0] == null)
+            {
+                // Unity counts atlas rows from the bottom. The top row has open eyes.
+                for (int frame = 0; frame < 2; frame++)
+                    residentFrames[column, frame] = Sprite.Create(residentsAtlas,
+                        new Rect(column * 32, (1 - frame) * 32, 32, 32), new Vector2(0.5f, 0.035f),
+                        18f, 0, SpriteMeshType.FullRect);
+            }
+
+            Transform actor = Group(name).transform;
+            actor.position = position;
+            actor.rotation = sceneCamera.transform.rotation;
+            SpriteRenderer renderer = actor.gameObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = residentFrames[column, 0];
+            residentRenderers.Add(renderer);
+            residentPortraits.Add(portrait);
+            return actor;
+        }
+
+        private void AnimateResidents()
+        {
+            for (int i = 0; i < residentRenderers.Count; i++)
+            {
+                SpriteRenderer renderer = residentRenderers[i];
+                if (!renderer.gameObject.activeInHierarchy) continue;
+                int column = (int)residentPortraits[i];
+                int frame = 0;
+                if ((Time.unscaledTime + column * 0.53f) % 3.7f < 0.17f) frame = 1;
+                renderer.sprite = residentFrames[column, frame];
+            }
         }
 
         private Transform PlaceTownNpc(string name, Vector3 position, Color tint)
@@ -47,6 +95,7 @@ namespace MiningTown
         private void TalkToArcadeMiner()
         {
             arcadeDialogueNode = ArcadeDialogue.Node.Greeting;
+            if (saves.State.minecartRounds > 0) arcadeDialogueNode = ArcadeDialogue.Node.WelcomeBack;
             npcInteractionState = NpcInteractionState.TalkingToMiner;
         }
 
@@ -57,10 +106,13 @@ namespace MiningTown
             switch (choice)
             {
                 case ArcadeDialogue.Action.Greeting:
-                    arcadeDialogueNode = ArcadeDialogue.Node.Greeting;
+                    TalkToArcadeMiner();
                     break;
                 case ArcadeDialogue.Action.Rules:
                     arcadeDialogueNode = ArcadeDialogue.Node.Rules;
+                    break;
+                case ArcadeDialogue.Action.Mine:
+                    arcadeDialogueNode = ArcadeDialogue.Node.Mine;
                     break;
                 case ArcadeDialogue.Action.Play:
                     OpenMinecart();
@@ -75,8 +127,7 @@ namespace MiningTown
         private void ReturnToArcadeMiner()
         {
             if (MinecartSpinning) return;
-            arcadeDialogueNode = ArcadeDialogue.Node.WelcomeBack;
-            npcInteractionState = NpcInteractionState.TalkingToMiner;
+            TalkToArcadeMiner();
         }
 
         private void DrawArcadeDialogue()

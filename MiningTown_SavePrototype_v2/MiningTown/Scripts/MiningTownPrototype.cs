@@ -196,7 +196,11 @@ namespace MiningTown
             }
             if (npcInteractionState != NpcInteractionState.Idle)
             {
-                if (ArcadeIsOpen && MinecartSpinning) UpdateWheelSpin();
+                if (ArcadeIsOpen && MinecartSpinning)
+                {
+                    saves.RecordActivePlay(Time.unscaledDeltaTime);
+                    UpdateWheelSpin();
+                }
                 if (PrototypeInput.SkipCutscenePressed())
                 {
                     if (ArcadeIsOpen) ReturnToArcadeMiner();
@@ -225,6 +229,7 @@ namespace MiningTown
             Vector2 input = PrototypeInput.Movement();
             if (input.sqrMagnitude > 0f)
             {
+                Vector3 previous = StatePosition();
                 float multiplier = IsOnRoad(player.position) ? roadSpeedMultiplier : 1f;
                 float distance = 5f * multiplier * Mathf.Min(Time.deltaTime, 0.05f);
                 // Each move goes through the normal wall, river and bridge checks.
@@ -232,6 +237,7 @@ namespace MiningTown
                 float step = distance / steps;
                 for (int i = 0; i < steps; i++)
                     saves.MovePlayer(input.x * step, input.y * step);
+                if (StatePosition() != previous) saves.RecordActivePlay(Time.unscaledDeltaTime);
             }
             player.position = StatePosition();
             if (PrototypeInput.InteractPressed()) Interact();
@@ -321,6 +327,7 @@ namespace MiningTown
         {
             if (sceneCamera == null || player == null) return;
             UpdateExplorerArt();
+            AnimateResidents();
             if (IsInMaraShop) return;
             if (openingActive)
             {
@@ -475,7 +482,7 @@ namespace MiningTown
                 case "ruins": saves.InspectRuins(); break;
                 case "mara": npcInteractionState = NpcInteractionState.TalkingToMaraOutside; break;
                 case "enterShop": EnterMaraShop(); break;
-                case "bridgeKeeper": npcInteractionState = NpcInteractionState.TalkingToBridgeKeeper; break;
+                case "bridgeKeeper": TalkToBridgeKeeper(); break;
                 case "arcadeMiner": TalkToArcadeMiner(); break;
                 case "lena": TalkToLena(); break;
                 case "rowan": npcInteractionState = NpcInteractionState.TalkingToRowan; break;
@@ -940,6 +947,8 @@ namespace MiningTown
             Panel(new Rect(0, 0, 1280, 720), new Color(0, 0, 0, 0.58f));
             DrawTownMap(new Rect(385, 47, 510, 590), true);
             DrawGardenNotes();
+            DrawRestorationChecklist();
+            DrawResidentDirectory();
             if (Button(new Rect(535, 653, 210, 42), "Close map [N]")) mapOpen = false;
         }
 
@@ -1015,6 +1024,7 @@ namespace MiningTown
             if (saves != null) { saves.StateChanged -= RefreshWorld; WorldLayout.ResetLayout(); }
             if (!Application.isPlaying) return;
             DestroyExplorerFrames();
+            foreach (Sprite frame in residentFrames) if (frame != null) Destroy(frame);
             if (wheelTexture != null) Destroy(wheelTexture);
             foreach (Material material in materials) if (material != null) Destroy(material);
         }

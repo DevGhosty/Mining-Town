@@ -28,7 +28,7 @@ namespace MiningTown
         private SaveData minecartSession;
         private MinecartPhase minecartPhase;
         private BigInteger revealedPrize, roundScore, bestScore;
-        private int roundsPlayed, doubleStreak, bestStreak;
+        private int doubleStreak, bestStreak;
         private bool MinecartSpinning => minecartPhase == MinecartPhase.Spinning;
         private int MinecartWinChance => 80 - 10 * Mathf.Min(doubleStreak, 7);
         private string roundResult;
@@ -39,8 +39,8 @@ namespace MiningTown
             if (minecartSession != saves.State)
             {
                 minecartSession = saves.State;
-                roundsPlayed = doubleStreak = bestStreak = 0;
-                bestScore = BigInteger.Zero;
+                bestStreak = minecartSession.minecartBestDoubleStreak;
+                GameRules.TryReadBankedScore(minecartSession, out bestScore);
                 StartMinecartRound();
             }
             else if (minecartPhase == MinecartPhase.Result)
@@ -78,13 +78,14 @@ namespace MiningTown
         private void FinishMinecartRound(BigInteger score)
         {
             roundScore = score;
-            roundsPlayed++;
-            saves.RecordMinecartRound();
+            saves.RecordMinecartRound(score, bestStreak);
             bestScore = BigInteger.Max(bestScore, score);
-            roundResult = score.IsZero ? "The wheel landed on BUST" : "Prize banked";
+            roundResult = "Prize banked";
+            if (score.IsZero) roundResult = "The wheel landed on BUST";
             revealedAt = Time.unscaledTime;
             minecartPhase = MinecartPhase.Result;
-            PlayMinecartCue(score == 0 ? 3 : 2);
+            if (score.IsZero) PlayMinecartCue(3);
+            else PlayMinecartCue(2);
         }
 
         private void StartWheelSpin()
@@ -154,7 +155,7 @@ namespace MiningTown
             GUI.Label(new Rect(168, 72, 780, 28), "OLD MINE  /  RETIRED MINER", smallStyle);
             GUI.Label(new Rect(168, 106, 600, 42), "LUCKY MINECART", titleStyle);
             GUI.Label(new Rect(168, 150, 940, 30),
-                $"Rounds {roundsPlayed}     Best banked {MinecartPoints(bestScore)}     Double streak {doubleStreak}     Best streak {bestStreak}", textStyle);
+                $"Rounds {saves.State.minecartRounds}     Best banked {MinecartPoints(bestScore)}     Double streak {doubleStreak}     Best streak {bestStreak}", textStyle);
 
             switch (minecartPhase)
             {
