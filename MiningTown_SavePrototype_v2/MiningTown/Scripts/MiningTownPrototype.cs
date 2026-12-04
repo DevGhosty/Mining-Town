@@ -112,6 +112,7 @@ namespace MiningTown
                 WorldLayout.Resources[i] = new ResourcePoint(position.x, position.z);
             }
             WorldLayout.SpawnX = player.position.x; WorldLayout.SpawnZ = player.position.z;
+            ExpandValleyBounds();
 
         }
 
@@ -135,6 +136,7 @@ namespace MiningTown
         {
             saves = GetComponent<SaveManager>();
             if (!editable) BuildWorld();
+            BuildValleyExpansion();
             FindRoads();
             ApplyCainosArt();
             saves.StateChanged += RefreshWorld;
@@ -146,6 +148,8 @@ namespace MiningTown
             PlaceMaraOutside();
             PlaceLena();
             PlaceRowan();
+            BuildExpansionResidents();
+            RefreshValleyExpansion();
             if (sceneCamera != null)
             {
                 gameplayCameraSize = sceneCamera.orthographicSize;
@@ -280,7 +284,7 @@ namespace MiningTown
                 case "Southern houses lane":
                 case "Trail to bridge":
                 case "Trail to mine": return true;
-                default: return false;
+                default: return objectName.StartsWith("Valley trail");
             }
         }
 
@@ -450,8 +454,10 @@ namespace MiningTown
                     target = new Target { Kind = "lena", Prompt = "[E] Talk to Lena, the caretaker" };
                 }
             }
-            if (rowan != null && Distance(rowan.position.x, rowan.position.z) < best)
-                target = new Target { Kind = "rowan", Prompt = "[E] Talk to Rowan, the surveyor" };
+            if (rowan != null)
+                PickValleyTarget(ref target, ref best, rowan.position.x, rowan.position.z, "rowan", "", "[E] Talk to Rowan, the surveyor");
+            ConsiderValleyTargets(ref target, ref best);
+            ConsiderExpansionResidents(ref target, ref best);
             if (String.IsNullOrEmpty(target.Kind) && !saves.State.bridgeRepaired
                 && Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ) < best)
                 target.Prompt = "Talk to Cal beside the trail to repair the bridge.";
@@ -473,6 +479,12 @@ namespace MiningTown
                 case "arcadeMiner": TalkToArcadeMiner(); break;
                 case "lena": TalkToLena(); break;
                 case "rowan": npcInteractionState = NpcInteractionState.TalkingToRowan; break;
+                case "trail": saves.ClearForestTrail(); break;
+                case "supply": saves.RecoverSupply(target.Id); break;
+                case "landmark": saves.InspectLandmark(target.Id); break;
+                case "trailNote": saves.ShowMessage("Follow the western road to the fallen timber. The tool chest is beyond it."); break;
+                case "nora": TalkToExpansionResident(true); break;
+                case "inez": TalkToExpansionResident(false); break;
             }
         }
 
@@ -486,8 +498,12 @@ namespace MiningTown
 
         private void RefreshWorld()
         {
-            bool teleport = Vector3.Distance(player.position, StatePosition()) > 3f;
-            player.position = StatePosition();
+            bool teleport = false;
+            if (!IsInMaraShop)
+            {
+                teleport = Vector3.Distance(player.position, StatePosition()) > 3f;
+                player.position = StatePosition();
+            }
             for (int i = 0; i < bundles.Count; i++)
                 bundles[i].SetActive(!saves.State.collectedWoodIds.Contains(i));
             foreach (HouseView house in houses)
@@ -500,6 +516,7 @@ namespace MiningTown
             brokenBridge.SetActive(!saves.State.bridgeRepaired);
             fixedBridge.SetActive(saves.State.bridgeRepaired);
             UpdateMaraOutside();
+            RefreshValleyExpansion();
             if (teleport) SnapCamera();
         }
 
@@ -627,7 +644,7 @@ namespace MiningTown
 
         private void BuildResources()
         {
-            for (int i = 0; i < WorldLayout.Resources.Length; i++)
+            for (int i = bundles.Count; i < WorldLayout.Resources.Length; i++)
             {
                 ResourcePoint point = WorldLayout.Resources[i];
                 GameObject bundle = Group("Wood bundle " + i);
@@ -780,6 +797,8 @@ namespace MiningTown
                     else if (npcInteractionState == NpcInteractionState.TalkingToMaraOutside) DrawMaraOutsideDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToLena) DrawLenaDialogue();
                     else if (npcInteractionState == NpcInteractionState.TalkingToRowan) DrawRowanDialogue();
+                    else if (npcInteractionState == NpcInteractionState.TalkingToNora) DrawExpansionResident(true);
+                    else if (npcInteractionState == NpcInteractionState.TalkingToInez) DrawExpansionResident(false);
                     else
                     {
                         DrawHud();
@@ -846,15 +865,7 @@ namespace MiningTown
 
         private string DemoObjective()
         {
-            SaveData state = saves.State;
-            BuildingDefinition minerHouse = WorldLayout.FindBuilding("miner");
-            if (!state.repairedBuildingIds.Contains(minerHouse.Id))
-                return "Repair the Old Miner's House near Main Street  ·  " + state.wood + " / " + minerHouse.WoodCost + " wood";
-            if (!state.bridgeRepaired)
-                return "Talk to Cal at the northeast bridge  ·  " + state.wood + " / " + GameRules.BridgeWoodCost + " wood";
-            return MinecartDemoComplete
-                ? "Demo complete. Keep exploring or return to the arcade to play again."
-                : "Cross the bridge and talk to the retired miner at the arcade.";
+            return CurrentValleyObjective().Text;
         }
 
         private void DrawMenu()
@@ -900,13 +911,14 @@ namespace MiningTown
             WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), bridgeLabel);
             WorldLabel(new Vector3(WorldLayout.MineX, 4.5f, WorldLayout.MineDoorZ + 3), "SEALED MINE");
             if (arcadeMiner != null)
-                WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Retired miner · Arcade");
+                WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Eli · Arcade");
             if (bridgeKeeper != null)
                 WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Cal · Bridge keeper");
             if (lena != null)
                 WorldLabel(lena.position + Vector3.up * 2.6f, "Lena · Caretaker");
             if (rowan != null)
                 WorldLabel(rowan.position + Vector3.up * 2.6f, "Rowan · Surveyor");
+            DrawValleyLabels();
         }
 
         private void WorldLabel(Vector3 worldPosition, string caption)
@@ -925,6 +937,7 @@ namespace MiningTown
         {
             Panel(new Rect(0, 0, 1280, 720), new Color(0, 0, 0, 0.58f));
             DrawTownMap(new Rect(385, 47, 510, 590), true);
+            DrawGardenNotes();
             if (Button(new Rect(535, 653, 210, 42), "Close map [N]")) mapOpen = false;
         }
 
@@ -961,12 +974,16 @@ namespace MiningTown
             Panel(new Rect(mine.x - 5, mine.y - 4, 10, 8), Color.black);
             Vector2 arcade = MiniPoint(map, arcadeMiner.position.x, arcadeMiner.position.z);
             Panel(new Rect(arcade.x - 3, arcade.y - 3, 6, 6), new Color(0.83f, 0.55f, 0.32f));
-            if (!MinecartDemoComplete)
+            DrawValleyMapSites(map, expanded);
+            if (expanded)
             {
-                BuildingDefinition minerHouse = WorldLayout.FindBuilding("miner");
-                Vector2 objective = !saves.State.repairedBuildingIds.Contains(minerHouse.Id)
-                    ? MiniPoint(map, minerHouse.X, minerHouse.Z)
-                    : saves.State.bridgeRepaired ? arcade : bridge;
+                DrawExpansionResidentPin(map, nora, "Nora");
+                DrawExpansionResidentPin(map, inez, "Inez");
+            }
+            if (!ExpansionRules.Complete(saves.State) || !saves.State.electedMayor)
+            {
+                ValleyObjective goal = CurrentValleyObjective();
+                Vector2 objective = MiniPoint(map, goal.X, goal.Z);
                 Color marker = new Color(0.45f, 0.95f, 0.93f);
                 Panel(new Rect(objective.x - 7, objective.y - 7, 14, 2), marker);
                 Panel(new Rect(objective.x - 7, objective.y + 5, 14, 2), marker);
@@ -976,7 +993,7 @@ namespace MiningTown
             Vector2 playerPoint = MiniPoint(map, player.position.x, player.position.z);
             Panel(new Rect(playerPoint.x - 3, playerPoint.y - 3, 6, 6), Color.white);
             GUI.Label(new Rect(box.x + 12, map.yMax + 2, box.width - 24, 42),
-                "White: you   Gold dots: wood\nTeal outline: objective", expanded ? textStyle : smallStyle);
+                "White: you   Gold: wood\nBlue: supplies   Teal: objective", expanded ? textStyle : smallStyle);
         }
 
         private Vector2 MiniPoint(Rect map, float x, float z)

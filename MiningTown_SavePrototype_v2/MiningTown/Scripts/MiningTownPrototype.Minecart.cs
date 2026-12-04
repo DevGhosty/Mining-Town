@@ -82,6 +82,7 @@ namespace MiningTown
         {
             roundScore = score;
             roundsPlayed++;
+            saves.RecordMinecartRound();
             bestScore = BigInteger.Max(bestScore, score);
             roundResult = score.IsZero ? "The wheel landed on BUST" : "Prize banked";
             revealedAt = Time.unscaledTime;

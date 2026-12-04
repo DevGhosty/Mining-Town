@@ -20,6 +20,11 @@ namespace MiningTown
         public float playerY;
         public float playerZ;
         public string savedAtUtc;
+        public List<string> recoveredSupplyIds;
+        public List<string> inspectedLandmarkIds;
+        public bool forestTrailCleared, powerRestored;
+        public int minecartRounds;
+        public bool gardenPromised, beanSeedsPurchased, beansPlanted, electedMayor;
 
         public static SaveData NewGame()
         {
@@ -32,6 +37,8 @@ namespace MiningTown
                 playerX = WorldLayout.SpawnX,
                 playerY = 1f,
                 playerZ = WorldLayout.SpawnZ,
+                recoveredSupplyIds = new List<string>(),
+                inspectedLandmarkIds = new List<string>(),
                 savedAtUtc = ""
             };
         }
@@ -47,8 +54,22 @@ namespace MiningTown
                 ruinsSurvey = ruinsSurvey,
                 collectedWoodIds = collectedWoodIds == null ? null : new List<int>(collectedWoodIds),
                 playerX = playerX, playerY = playerY, playerZ = playerZ,
-                savedAtUtc = savedAtUtc
+                savedAtUtc = savedAtUtc,
+                recoveredSupplyIds = CopyIds(recoveredSupplyIds),
+                inspectedLandmarkIds = CopyIds(inspectedLandmarkIds),
+                forestTrailCleared = forestTrailCleared,
+                powerRestored = powerRestored,
+                minecartRounds = minecartRounds,
+                gardenPromised = gardenPromised,
+                beanSeedsPurchased = beanSeedsPurchased,
+                beansPlanted = beansPlanted,
+                electedMayor = electedMayor
             };
+        }
+        private static List<string> CopyIds(List<string> ids)
+        {
+            if (ids == null) return null;
+            return new List<string>(ids);
         }
     }
 }

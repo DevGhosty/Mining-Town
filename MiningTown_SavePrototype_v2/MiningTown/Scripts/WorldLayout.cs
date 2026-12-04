@@ -41,7 +41,7 @@ namespace MiningTown
     // One source of truth for map geometry, collision, resource IDs and save validation.
     public static class WorldLayout
     {
-        public static float MinX = -23f, MaxX = 23f, MinZ = -18f, MaxZ = 37f;
+        public static float MinX = -58f, MaxX = 54f, MinZ = -40f, MaxZ = 66f;
         public static float RiverSouth = 18f, RiverNorth = 23f;
         public static float BridgeX = 14f, BridgeHalfWidth = 1.5f, BridgeApproachZ = 16.5f;
         public static float MineX = 14f, MineDoorZ = 28f;
@@ -53,7 +53,12 @@ namespace MiningTown
             new BuildingDefinition("cottage", "West Cottage", -12f, 3f, 6),
             new BuildingDefinition("workshop", "Workshop House", 12f, -8f, 8),
             new BuildingDefinition("lodge", "South Lodge", -11f, -10f, 9),
-            new BuildingDefinition("ruins", "Abandoned Ruins", 12f, 12f, 0, false)
+            new BuildingDefinition("ruins", "Abandoned Ruins", 12f, 12f, 0, false),
+            new BuildingDefinition("store", "South Storehouse", -6f, -25f, 10),
+            new BuildingDefinition("forester", "Forester's Cabin", -27f, 7f, 8),
+            new BuildingDefinition("depot", "Railway Depot", 39f, -10f, 10),
+            new BuildingDefinition("pump", "River Pump House", 42f, 36f, 12),
+            new BuildingDefinition("station", "North Power Station", -17f, 54f, 14)
         };
 
         // The first five IDs and positions are preserved from v1.
@@ -69,7 +74,24 @@ namespace MiningTown
             new ResourcePoint(1, -12), new ResourcePoint(-4, -16), new ResourcePoint(-6, -7),
             new ResourcePoint(8, 16),
             new ResourcePoint(-17, 28), new ResourcePoint(-10, 32), new ResourcePoint(-3, 28),
-            new ResourcePoint(4, 32), new ResourcePoint(20, 29), new ResourcePoint(8, 26)
+            new ResourcePoint(4, 32), new ResourcePoint(20, 29), new ResourcePoint(8, 26),
+            // Append only: IDs 0..29 remain compatible with existing saves.
+            new ResourcePoint(-25, -9), new ResourcePoint(-29, -18), new ResourcePoint(-25, 12),
+            new ResourcePoint(-29, -3), new ResourcePoint(-38, -4), new ResourcePoint(-45, -10),
+            new ResourcePoint(-52, -4), new ResourcePoint(-47, 5), new ResourcePoint(-54, 12),
+            new ResourcePoint(-40, 12), new ResourcePoint(-36, -14), new ResourcePoint(-52, -17),
+            new ResourcePoint(-20, -25), new ResourcePoint(-13, -30), new ResourcePoint(-4, -33),
+            new ResourcePoint(5, -25), new ResourcePoint(12, -31), new ResourcePoint(22, -34),
+            new ResourcePoint(28, -23), new ResourcePoint(35, -30), new ResourcePoint(44, -24),
+            new ResourcePoint(48, -13), new ResourcePoint(33, -14), new ResourcePoint(29, -5),
+            new ResourcePoint(41, 1), new ResourcePoint(48, 10), new ResourcePoint(33, 12),
+            new ResourcePoint(-29, 28), new ResourcePoint(-40, 31), new ResourcePoint(-51, 28),
+            new ResourcePoint(-48, 40), new ResourcePoint(-35, 47), new ResourcePoint(-25, 40),
+            new ResourcePoint(-28, 58), new ResourcePoint(-11, 45), new ResourcePoint(-5, 57),
+            new ResourcePoint(6, 48), new ResourcePoint(13, 60), new ResourcePoint(25, 55),
+            new ResourcePoint(34, 47), new ResourcePoint(48, 54), new ResourcePoint(45, 62),
+            new ResourcePoint(47, 29), new ResourcePoint(30, 31), new ResourcePoint(22, 39),
+            new ResourcePoint(-43, 60), new ResourcePoint(29, 64), new ResourcePoint(52, 40)
         };
 
         public static BuildingDefinition[] Buildings = (BuildingDefinition[])originalBuildings.Clone();
@@ -81,7 +103,7 @@ namespace MiningTown
         {
             Buildings = (BuildingDefinition[])originalBuildings.Clone();
             Resources = (ResourcePoint[])originalResources.Clone();
-            MinX = -23; MaxX = 23; MinZ = -18; MaxZ = 37;
+            MinX = -58; MaxX = 54; MinZ = -40; MaxZ = 66;
             RiverSouth = 18; RiverNorth = 23; BridgeX = 14; BridgeHalfWidth = 1.5f;
             BridgeApproachZ = 16.5f; MineX = 14; MineDoorZ = 28;
             MineHalfWidth = 3.7f; MineBack = 36.6f; MineFront = 29.4f;
@@ -107,6 +129,13 @@ namespace MiningTown
             // Solid cliff and sealed mine: the repaired bridge does not unlock the entrance.
             if (Math.Abs(x - MineX) < MineHalfWidth && z > MineFront && z < MineBack) return false;
             return true;
+        }
+
+        // The deep western forest is opened by clearing the fallen-timber trail.
+        public static bool IsWalkable(float x, float z, SaveData state)
+        {
+            if (x < -32f && z < RiverSouth && !state.forestTrailCleared) return false;
+            return IsWalkable(x, z, state.bridgeRepaired);
         }
 
         public static bool Finite(float value) { return !float.IsNaN(value) && !float.IsInfinity(value); }
