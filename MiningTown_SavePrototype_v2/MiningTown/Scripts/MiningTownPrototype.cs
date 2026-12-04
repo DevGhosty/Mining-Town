@@ -832,14 +832,19 @@ namespace MiningTown
             GUI.color = old;
         }
 
+        private Vector2 GuiPointer()
+        {
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+            return pointer;
+#else
+            return Event.current.mousePosition;
+#endif
+        }
+
         private bool Button(Rect rect, string caption, GUIStyle style = null)
         {
             if (style == null) style = buttonStyle;
-            Vector2 cursor = Event.current.mousePosition;
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-            cursor = pointer;
-#endif
-            bool hovered = GUI.enabled && rect.Contains(cursor);
+            bool hovered = GUI.enabled && rect.Contains(GuiPointer());
             Color face = Charcoal;
             Color border = TimberBrown;
             Color ink = Parchment;
@@ -1025,67 +1030,6 @@ namespace MiningTown
             if (Button(new Rect(535, 653, 210, 42), "Close map [N]")) mapOpen = false;
         }
 
-        private void DrawTownMap(Rect box, bool expanded = false)
-        {
-            FramedPanel(box, PanelInk);
-            if (expanded)
-                GUI.Label(new Rect(box.x + 12, box.y + 6, box.width - 70, 26), "TOWN MAP", headingStyle);
-            else if (Button(new Rect(box.x + 12, box.y + 6, 154, 26), "Town map [N]"))
-                mapOpen = true;
-            GUI.Label(new Rect(box.xMax - 28, box.y + 6, 20, 26), "N", smallStyle);
-            Rect map = new Rect(box.x + 14, box.y + 36, box.width - 28, box.height - 88);
-            Panel(map, FadedGreen);
-            Vector2 south = MiniPoint(map, WorldLayout.MinX, WorldLayout.RiverSouth);
-            Vector2 north = MiniPoint(map, WorldLayout.MaxX, WorldLayout.RiverNorth);
-            Panel(new Rect(map.x, north.y, map.width, south.y - north.y), MutedTeal);
-            Vector2 bridge = MiniPoint(map, WorldLayout.BridgeX, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f);
-            Color bridgeColor = TimberBrown;
-            if (saves.State.bridgeRepaired) bridgeColor = Amber;
-            Panel(new Rect(bridge.x - 4, north.y, 8, south.y - north.y), bridgeColor);
-            foreach (BuildingDefinition house in WorldLayout.Buildings)
-            {
-                Vector2 p = MiniPoint(map, house.X, house.Z);
-                Color color = DustTan;
-                if (!house.CanRepair) color = Color.gray;
-                else if (saves.State.repairedBuildingIds.Contains(house.Id)) color = Amber;
-                Panel(new Rect(p.x - 4, p.y - 4, 8, 8), color);
-                if (saves.State.repairedBuildingIds.Contains(house.Id))
-                    Panel(new Rect(p.x - 2, p.y - 2, 4, 4), PanelInk);
-            }
-            for (int i = 0; i < WorldLayout.Resources.Length; i++)
-            {
-                if (saves.State.collectedWoodIds.Contains(i)) continue;
-                ResourcePoint resource = WorldLayout.Resources[i];
-                Vector2 p = MiniPoint(map, resource.X, resource.Z);
-                Panel(new Rect(p.x - 1.5f, p.y - 1.5f, 3, 3), Parchment);
-            }
-            Vector2 mine = MiniPoint(map, WorldLayout.MineX, WorldLayout.MineDoorZ + 4);
-            Panel(new Rect(mine.x - 5, mine.y - 4, 10, 8), Color.black);
-            Vector2 arcade = MiniPoint(map, arcadeMiner.position.x, arcadeMiner.position.z);
-            Panel(new Rect(arcade.x - 3, arcade.y - 3, 6, 6), new Color(0.83f, 0.55f, 0.32f));
-            DrawValleyMapSites(map, expanded);
-            if (expanded)
-            {
-                DrawExpansionResidentPin(map, nora, "Nora");
-                DrawExpansionResidentPin(map, inez, "Inez");
-            }
-            if (!ExpansionRules.Complete(saves.State) || !saves.State.electedMayor)
-            {
-                ValleyObjective goal = CurrentValleyObjective();
-                Vector2 objective = MiniPoint(map, goal.X, goal.Z);
-                Color marker = new Color(0.45f, 0.95f, 0.93f);
-                Panel(new Rect(objective.x - 7, objective.y - 7, 14, 2), marker);
-                Panel(new Rect(objective.x - 7, objective.y + 5, 14, 2), marker);
-                Panel(new Rect(objective.x - 7, objective.y - 5, 2, 10), marker);
-                Panel(new Rect(objective.x + 5, objective.y - 5, 2, 10), marker);
-            }
-            Vector2 playerPoint = MiniPoint(map, player.position.x, player.position.z);
-            Panel(new Rect(playerPoint.x - 3, playerPoint.y - 3, 6, 6), Color.white);
-            string legend = "White: you  Cream: wood\nBlue: supplies  Teal: goal";
-            if (expanded) legend += "   Amber ring: repaired";
-            GUI.Label(new Rect(box.x + 12, map.yMax + 2, box.width - 24, 44), legend, smallStyle);
-        }
-
         private Vector2 MiniPoint(Rect map, float x, float z)
         {
             return new Vector2(map.x + (x - WorldLayout.MinX) / (WorldLayout.MaxX - WorldLayout.MinX) * map.width,
@@ -1105,6 +1049,7 @@ namespace MiningTown
             DestroyExplorerFrames();
             foreach (Sprite frame in residentFrames) if (frame != null) Destroy(frame);
             if (wheelTexture != null) Destroy(wheelTexture);
+            if (mapIconAtlas != null) Destroy(mapIconAtlas);
             foreach (Material material in materials) if (material != null) Destroy(material);
         }
     }

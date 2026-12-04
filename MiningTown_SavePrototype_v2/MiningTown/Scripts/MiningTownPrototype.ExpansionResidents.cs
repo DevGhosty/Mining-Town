@@ -118,13 +118,6 @@ namespace MiningTown
             GUI.enabled = true;
         }
 
-        private void DrawExpansionResidentPin(Rect map, Transform resident, string name)
-        {
-            Vector2 point = MiniPoint(map, resident.position.x, resident.position.z);
-            Panel(new Rect(point.x - 3, point.y - 3, 6, 6), new Color(0.91f, 0.66f, 0.91f));
-            GUI.Label(new Rect(point.x + 7, point.y - 10, 54, 23), name, smallStyle);
-        }
-
         private void DrawGardenNotes()
         {
             SaveData state = saves.State;
