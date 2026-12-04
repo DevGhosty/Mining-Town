@@ -80,12 +80,18 @@ namespace MiningTown
             roundScore = score;
             saves.RecordMinecartRound(score, bestStreak);
             bestScore = BigInteger.Max(bestScore, score);
-            roundResult = "Prize banked";
-            if (score.IsZero) roundResult = "The wheel landed on BUST";
             revealedAt = Time.unscaledTime;
             minecartPhase = MinecartPhase.Result;
-            if (score.IsZero) PlayMinecartCue(3);
-            else PlayMinecartCue(2);
+            if (score.IsZero)
+            {
+                roundResult = "The wheel landed on BUST";
+                PlayMinecartCue(3);
+            }
+            else
+            {
+                roundResult = "Prize banked";
+                PlayMinecartCue(2);
+            }
         }
 
         private void StartWheelSpin()
@@ -202,9 +208,18 @@ namespace MiningTown
         private void DrawWheelChoice()
         {
             bool spinning = MinecartSpinning;
-            GUI.Label(new Rect(168, 201, 940, 40),
-                spinning ? "The wheel is spinning…" : doubleStreak > 0 ? "Double! Bank it or spin again." : "Your cart held a prize", headingStyle);
-            DrawMinecartWheel(new Rect(193, 252, 336, 336), spinning ? wheelAngle : 18f);
+            string status = "Your cart held a prize";
+            float pointerAngle = 18f;
+            if (spinning)
+            {
+                status = "The wheel is spinning…";
+                pointerAngle = wheelAngle;
+            }
+            else if (doubleStreak > 0)
+                status = "Double! Bank it or spin again.";
+
+            GUI.Label(new Rect(168, 201, 940, 40), status, headingStyle);
+            DrawMinecartWheel(new Rect(193, 252, 336, 336), pointerAngle);
 
             Panel(new Rect(565, 260, 545, 177), new Color(0.06f, 0.10f, 0.11f));
             GUI.Label(new Rect(587, 277, 501, 27), "CURRENT PRIZE", smallStyle);
@@ -238,7 +253,8 @@ namespace MiningTown
             for (int point = 0; point < 5; point++)
             {
                 Vector2 location = rect.center + direction * (rect.width * (0.43f - point * 0.034f));
-                float size = (point == 4 ? 3 : 4) * pixel;
+                float size = 4f * pixel;
+                if (point == 4) size = 3f * pixel;
                 Panel(new Rect(Mathf.Round(location.x / pixel) * pixel - size / 2f,
                     Mathf.Round(location.y / pixel) * pixel - size / 2f, size, size), MineGold);
             }
@@ -264,9 +280,14 @@ namespace MiningTown
 
                 float angle = Mathf.Repeat(Mathf.Atan2(dx, dy) * Mathf.Rad2Deg, 360f);
                 bool doubleWedge = angle < wheelChance * 3.6f;
-                Color32 color = doubleWedge ? new Color32(64, 150, 129, 255) : new Color32(163, 78, 63, 255);
-                if (((x + y) & 3) == 0)
-                    color = doubleWedge ? new Color32(77, 170, 142, 255) : new Color32(179, 92, 72, 255);
+                Color32 color = new Color32(163, 78, 63, 255);
+                Color32 highlight = new Color32(179, 92, 72, 255);
+                if (doubleWedge)
+                {
+                    color = new Color32(64, 150, 129, 255);
+                    highlight = new Color32(77, 170, 142, 255);
+                }
+                if (((x + y) & 3) == 0) color = highlight;
                 if (Mathf.Repeat(angle + 1f, 36f) < 2f) color = new Color32(42, 57, 52, 255);
                 if (radius >= 39f) color = new Color32(107, 67, 37, 255);
                 if (radius >= 42f || radius < 11f) color = new Color32(191, 129, 63, 255);
@@ -283,9 +304,9 @@ namespace MiningTown
         {
             GUI.Label(new Rect(168, 201, 940, 40), roundResult, headingStyle);
             DrawMinecartScore(roundScore);
-            GUI.Label(new Rect(168, 434, 940, 40), roundScore == 0
-                ? "The miner sets out three fresh carts for the next round."
-                : "The miner grins and covers the carts again.", textStyle);
+            string minerLine = "The miner grins and covers the carts again.";
+            if (roundScore.IsZero) minerLine = "The miner sets out three fresh carts for the next round.";
+            GUI.Label(new Rect(168, 434, 940, 40), minerLine, textStyle);
             if (Button(new Rect(168, 506, 488, 55), "Play again", mineChoiceStyle))
                 StartMinecartRound();
             if (Button(new Rect(680, 506, 432, 55), "Return to miner", mineChoiceStyle))
@@ -298,9 +319,13 @@ namespace MiningTown
         {
             float reveal = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - revealedAt) / 0.28f);
             Panel(new Rect(168, 265, 944, 132), new Color(0.06f, 0.10f, 0.11f));
-            Panel(new Rect(168, 393, 944 * reveal, 4), score > 0 ? MineTeal : new Color(0.55f, 0.46f, 0.38f));
+            Color barColor = new Color(0.55f, 0.46f, 0.38f);
+            if (score > 0) barColor = MineTeal;
+            Panel(new Rect(168, 393, 944 * reveal, 4), barColor);
+            string pointLabel = "points";
+            if (score.IsOne) pointLabel = "point";
             GUI.Label(new Rect(168, 269 + 17 * (1f - reveal), 944, 117),
-                $"+{MinecartPoints(score)} {(score == 1 ? "point" : "points")}", mineScoreStyle);
+                $"+{MinecartPoints(score)} {pointLabel}", mineScoreStyle);
         }
     }
 }
