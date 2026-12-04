@@ -787,26 +787,27 @@ namespace MiningTown
         private void Styles()
         {
             if (titleStyle != null) return;
-            displayFont = Resources.Load<Font>("MiningTownUI/PixelifySans");
-            mastheadStyle = DisplayStyle(57);
-            titleStyle = DisplayStyle(31);
-            headingStyle = LabelStyle(19, true);
-            textStyle = LabelStyle(17, false);
-            counterStyle = LabelStyle(17, true);
+            interfaceFont = Resources.Load<Font>("MiningTownUI/PixelifySans");
+            mastheadStyle = DisplayStyle(56);
+            titleStyle = DisplayStyle(32);
+            headingStyle = LabelStyle(20, true);
+            textStyle = LabelStyle(18, false);
+            counterStyle = LabelStyle(18, true);
+            counterStyle.alignment = TextAnchor.MiddleLeft;
             rightCounterStyle = LabelStyle(20, true);
             rightCounterStyle.alignment = TextAnchor.MiddleRight;
-            smallStyle = LabelStyle(15, false);
+            smallStyle = LabelStyle(16, false);
             smallStyle.normal.textColor = Ash;
             dimStyle = LabelStyle(16, false);
             dimStyle.normal.textColor = Ash;
             restoredStyle = LabelStyle(16, true);
             restoredStyle.normal.textColor = RestoredGreen;
             openingCaptionStyle = LabelStyle(20, false);
-            tagStyle = LabelStyle(13, true);
+            tagStyle = LabelStyle(16, true);
             tagStyle.alignment = TextAnchor.MiddleCenter;
             buttonStyle = new GUIStyle
             {
-                fontSize = 17, wordWrap = true, alignment = TextAnchor.MiddleCenter,
+                font = interfaceFont, fontSize = 18, wordWrap = true, alignment = TextAnchor.MiddleCenter,
                 padding = new RectOffset(8, 8, 2, 2)
             };
             primaryButtonStyle = new GUIStyle(buttonStyle) { fontStyle = FontStyle.Bold };
@@ -814,7 +815,10 @@ namespace MiningTown
 
         private GUIStyle LabelStyle(int size, bool bold)
         {
-            var style = new GUIStyle(GUI.skin.label) { fontSize = size, wordWrap = true };
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                font = interfaceFont, fontSize = size, wordWrap = true
+            };
             if (bold) style.fontStyle = FontStyle.Bold;
             style.normal.textColor = Parchment;
             return style;
@@ -1028,7 +1032,7 @@ namespace MiningTown
                 GUI.Label(new Rect(box.x + 12, box.y + 6, box.width - 70, 26), "TOWN MAP", headingStyle);
             else if (Button(new Rect(box.x + 12, box.y + 6, 154, 26), "Town map [N]"))
                 mapOpen = true;
-            GUI.Label(new Rect(box.xMax - 52, box.y + 6, 42, 26), "North", smallStyle);
+            GUI.Label(new Rect(box.xMax - 28, box.y + 6, 20, 26), "N", smallStyle);
             Rect map = new Rect(box.x + 14, box.y + 36, box.width - 28, box.height - 88);
             Panel(map, FadedGreen);
             Vector2 south = MiniPoint(map, WorldLayout.MinX, WorldLayout.RiverSouth);
@@ -1077,7 +1081,7 @@ namespace MiningTown
             }
             Vector2 playerPoint = MiniPoint(map, player.position.x, player.position.z);
             Panel(new Rect(playerPoint.x - 3, playerPoint.y - 3, 6, 6), Color.white);
-            string legend = "White: you   Cream: wood\nBlue: supplies   Teal: objective";
+            string legend = "White: you  Cream: wood\nBlue: supplies  Teal: goal";
             if (expanded) legend += "   Amber ring: repaired";
             GUI.Label(new Rect(box.x + 12, map.yMax + 2, box.width - 24, 44), legend, smallStyle);
         }

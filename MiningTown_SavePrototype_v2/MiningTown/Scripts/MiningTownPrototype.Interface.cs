@@ -27,7 +27,7 @@ namespace MiningTown
         private bool effectsEnabled;
         private static readonly string MusicPreference = "MiningTown.Music";
         private static readonly string EffectsPreference = "MiningTown.Effects";
-        private Font displayFont;
+        private Font interfaceFont;
         private GUIStyle mastheadStyle, counterStyle, rightCounterStyle, dimStyle, restoredStyle;
         private SaveData hudState;
         private int displayedWood, displayedHonor;
@@ -61,12 +61,7 @@ namespace MiningTown
 
         private GUIStyle DisplayStyle(int size)
         {
-            GUIStyle style = LabelStyle(size, true);
-            if (displayFont != null)
-            {
-                style.font = displayFont;
-                style.fontStyle = FontStyle.Normal;
-            }
+            GUIStyle style = LabelStyle(size, false);
             style.normal.textColor = Amber;
             return style;
         }

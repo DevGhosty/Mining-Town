@@ -136,7 +136,7 @@ namespace MiningTown
             FramedPanel(new Rect(915, 320, 340, 141), PanelInk);
             GUI.Label(new Rect(933, 333, 303, 28), "South garden", headingStyle);
             GUI.Label(new Rect(933, 367, 303, 55), garden, textStyle);
-            string vote = "Town vote opens once power is restored.";
+            string vote = "Vote opens when power is on.";
             if (state.electedMayor) vote = "You were elected mayor.";
             else if (state.powerRestored) vote = "Town vote: " + state.honor + " / " + TownNpcRules.ElectionHonor + " Honor";
             GUI.Label(new Rect(933, 425, 303, 26), vote, smallStyle);
