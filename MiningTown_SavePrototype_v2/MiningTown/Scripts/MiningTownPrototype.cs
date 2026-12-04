@@ -77,7 +77,10 @@ namespace MiningTown
         private void Awake()
         {
             WorldLayout.ResetLayout();
-            if (!editable) return;
+            if (!editable)
+            {
+                return;
+            }
             WorldLayout.MinX = ground.position.x - ground.lossyScale.x / 2 + 1;
             WorldLayout.MaxX = ground.position.x + ground.lossyScale.x / 2 - 1;
             WorldLayout.MinZ = ground.position.z - ground.lossyScale.z / 2 + 1;
@@ -118,7 +121,10 @@ namespace MiningTown
 #if UNITY_EDITOR
         public void BakeForScene(Action<Material> persistMaterial)
         {
-            if (Application.isPlaying || editable) throw new InvalidOperationException("Convert the scene once in Edit mode.");
+            if (Application.isPlaying || editable)
+            {
+                throw new InvalidOperationException("Convert the scene once in Edit mode.");
+            }
             WorldLayout.ResetLayout();
             BuildWorld();
             foreach (var material in materials) persistMaterial(material);
@@ -134,7 +140,10 @@ namespace MiningTown
         private void Start()
         {
             saves = GetComponent<SaveManager>();
-            if (!editable) BuildWorld();
+            if (!editable)
+            {
+                BuildWorld();
+            }
             BuildValleyExpansion();
             FindRoads();
             ApplyCainosArt();
@@ -191,27 +200,47 @@ namespace MiningTown
             pointerReleased = PrototypeInput.PointerReleased(out screenPoint);
             pointer = ScreenToUi(screenPoint);
 #endif
-            if (player == null) return;
+            if (player == null)
+            {
+                return;
+            }
             if (interfaceScreen == InterfaceScreen.Title)
             {
-                if (PrototypeInput.SkipCutscenePressed()) pendingAction = null;
+                if (PrototypeInput.SkipCutscenePressed())
+                {
+                    pendingAction = null;
+                }
                 return;
             }
             if (interfaceScreen == InterfaceScreen.Paused)
             {
                 if (PrototypeInput.MenuPressed() || PrototypeInput.SkipCutscenePressed())
                 {
-                    if (pendingAction != null) pendingAction = null;
-                    else if (showSettings || showSaveTools) showSettings = showSaveTools = false;
-                    else ResumeGame();
+                    if (pendingAction != null)
+                    {
+                        pendingAction = null;
+                    }
+                    else if (showSettings || showSaveTools)
+                    {
+                        showSettings = showSaveTools = false;
+                    }
+                    else
+                    {
+                        ResumeGame();
+                    }
                 }
                 return;
             }
             if (openingActive)
             {
-                if (PrototypeInput.SkipCutscenePressed()) FinishOpening();
+                if (PrototypeInput.SkipCutscenePressed())
+                {
+                    FinishOpening();
+                }
                 else if (PrototypeInput.InteractPressed() || Time.unscaledTime - openingStartedAt >= OpeningShotDuration)
+                {
                     AdvanceOpening();
+                }
                 return;
             }
             bool escapeToPause = !mapOpen && npcInteractionState == NpcInteractionState.Idle
@@ -235,8 +264,14 @@ namespace MiningTown
                 }
                 if (PrototypeInput.SkipCutscenePressed())
                 {
-                    if (ArcadeIsOpen) ReturnToArcadeMiner();
-                    else npcInteractionState = NpcInteractionState.Idle;
+                    if (ArcadeIsOpen)
+                    {
+                        ReturnToArcadeMiner();
+                    }
+                    else
+                    {
+                        npcInteractionState = NpcInteractionState.Idle;
+                    }
                 }
                 return;
             }
@@ -247,7 +282,10 @@ namespace MiningTown
             }
             if (mapOpen)
             {
-                if (PrototypeInput.SkipCutscenePressed()) mapOpen = false;
+                if (PrototypeInput.SkipCutscenePressed())
+                {
+                    mapOpen = false;
+                }
                 return;
             }
             Vector2 input = PrototypeInput.Movement();
@@ -261,16 +299,25 @@ namespace MiningTown
                 float step = distance / steps;
                 for (int i = 0; i < steps; i++)
                     saves.MovePlayer(input.x * step, input.y * step);
-                if (StatePosition() != previous) saves.RecordActivePlay(Time.unscaledDeltaTime);
+                if (StatePosition() != previous)
+                {
+                    saves.RecordActivePlay(Time.unscaledDeltaTime);
+                }
             }
             player.position = StatePosition();
-            if (PrototypeInput.InteractPressed()) Interact();
+            if (PrototypeInput.InteractPressed())
+            {
+                Interact();
+            }
         }
 
         private AudioSource CreateSoundtrackSource(string clipName, bool loop)
         {
             var clip = Resources.Load<AudioClip>("MiningTownAudio/" + clipName);
-            if (clip == null) return null;
+            if (clip == null)
+            {
+                return null;
+            }
 
             var source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
@@ -282,8 +329,14 @@ namespace MiningTown
 
         private void UpdateSoundtrack()
         {
-            if (saves == null) return;
-            if (openingActive && musicEnabled) return;
+            if (saves == null)
+            {
+                return;
+            }
+            if (openingActive && musicEnabled)
+            {
+                return;
+            }
 
             float ambienceVolume = 0f;
             float townVolume = 0f;
@@ -291,13 +344,19 @@ namespace MiningTown
             if (musicEnabled && interfaceScreen != InterfaceScreen.Title)
             {
                 bool townRestored = saves.State.bridgeRepaired || saves.State.repairedBuildingIds.Count > 0;
-                if (ArcadeIsOpen) arcadeVolume = 0.36f;
+                if (ArcadeIsOpen)
+                {
+                    arcadeVolume = 0.36f;
+                }
                 else if (townRestored)
                 {
                     ambienceVolume = 0.12f;
                     townVolume = 0.30f;
                 }
-                else ambienceVolume = 0.24f;
+                else
+                {
+                    ambienceVolume = 0.24f;
+                }
             }
 
             FadeSoundtrack(introMusic, 0f);
@@ -308,16 +367,28 @@ namespace MiningTown
 
         private static void FadeSoundtrack(AudioSource source, float targetVolume)
         {
-            if (source == null) return;
+            if (source == null)
+            {
+                return;
+            }
 
-            if (targetVolume > 0f && !source.isPlaying) source.Play();
+            if (targetVolume > 0f && !source.isPlaying)
+            {
+                source.Play();
+            }
             source.volume = Mathf.MoveTowards(source.volume, targetVolume, Time.unscaledDeltaTime * 0.22f);
-            if (source.volume == 0f && targetVolume == 0f && source.isPlaying) source.Stop();
+            if (source.volume == 0f && targetVolume == 0f && source.isPlaying)
+            {
+                source.Stop();
+            }
         }
 
         private void PlayGameplayEffect(AudioClip clip)
         {
-            if (clip != null && effectsEnabled) gameplayEffects.PlayOneShot(clip, 0.65f);
+            if (clip != null && effectsEnabled)
+            {
+                gameplayEffects.PlayOneShot(clip, 0.65f);
+            }
         }
 
         private static bool IsOriginalRoad(string objectName)
@@ -337,37 +408,58 @@ namespace MiningTown
         {
             var renderers = GetComponentsInChildren<MeshRenderer>(true);
             var trailMaterials = new HashSet<Material>();
-            if (roadMaterial != null) trailMaterials.Add(roadMaterial);
+            if (roadMaterial != null)
+            {
+                trailMaterials.Add(roadMaterial);
+            }
             foreach (var item in renderers)
                 if (IsOriginalRoad(item.name) && item.sharedMaterial != null)
+                {
                     trailMaterials.Add(item.sharedMaterial);
+                }
             roads.Clear();
             foreach (var item in renderers)
                 if (IsOriginalRoad(item.name) || trailMaterials.Contains(item.sharedMaterial))
+                {
                     roads.Add(item);
+                }
             foreach (var item in extraRoads)
-                if (item != null && !roads.Contains(item)) roads.Add(item);
+                if (item != null && !roads.Contains(item))
+                {
+                    roads.Add(item);
+                }
         }
 
         private bool IsOnRoad(Vector3 position)
         {
             foreach (var road in roads)
             {
-                if (road == null || !road.enabled || !road.gameObject.activeInHierarchy) continue;
+                if (road == null || !road.enabled || !road.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
                 var local = road.transform.InverseTransformPoint(position);
                 var bounds = road.localBounds;
-                if (local.x >= bounds.min.x && local.x <= bounds.max.x
-                    && local.z >= bounds.min.z && local.z <= bounds.max.z) return true;
+                if (local.x >= bounds.min.x && local.x <= bounds.max.x && local.z >= bounds.min.z && local.z <= bounds.max.z)
+                {
+                    return true;
+                }
             }
             return false;
         }
 
         private void LateUpdate()
         {
-            if (sceneCamera == null || player == null || interfaceScreen != InterfaceScreen.Playing) return;
+            if (sceneCamera == null || player == null || interfaceScreen != InterfaceScreen.Playing)
+            {
+                return;
+            }
             UpdateExplorerArt();
             AnimateResidents();
-            if (IsInMaraShop) return;
+            if (IsInMaraShop)
+            {
+                return;
+            }
             if (openingActive)
             {
                 FrameOpening();
@@ -426,7 +518,9 @@ namespace MiningTown
         private void SnapCamera()
         {
             if (sceneCamera != null)
+            {
                 sceneCamera.transform.position = new Vector3(player.position.x, 0, player.position.z) + CameraOffset;
+            }
         }
 
         private float Distance(float x, float z)
@@ -438,7 +532,10 @@ namespace MiningTown
             float best = 2.1f;
             for (int i = 0; i < WorldLayout.Resources.Length; i++)
             {
-                if (saves.State.collectedWoodIds.Contains(i)) continue;
+                if (saves.State.collectedWoodIds.Contains(i))
+                {
+                    continue;
+                }
                 ResourcePoint p = WorldLayout.Resources[i];
                 float distance = Distance(p.X, p.Z);
                 if (distance < best)
@@ -452,15 +549,32 @@ namespace MiningTown
                 float distance = Distance(house.DoorX, house.DoorZ);
                 bool isShop = house.Id == ShopBuildingId && maraOutside != null;
                 if (isShop && !MaraShopRepaired)
+                {
                     distance = Mathf.Min(distance, Distance(maraOutside.position.x, maraOutside.position.z));
-                if (distance >= best) continue;
+                }
+                if (distance >= best)
+                {
+                    continue;
+                }
                 best = distance;
                 if (isShop)
                 {
                     if (MaraShopRepaired)
-                        target = new Target { Kind = "enterShop", Prompt = "[E] Enter Mara's shop" };
+                    {
+                        target = new Target
+                        {
+                            Kind = "enterShop",
+                            Prompt = "[E] Enter Mara's shop"
+                        };
+                    }
                     else
-                        target = new Target { Kind = "mara", Prompt = "[E] Talk to Mara, the shopkeeper" };
+                    {
+                        target = new Target
+                        {
+                            Kind = "mara",
+                            Prompt = "[E] Talk to Mara, the shopkeeper"
+                        };
+                    }
                     continue;
                 }
                 if (house.Id == "ruins")
@@ -470,7 +584,9 @@ namespace MiningTown
                 }
                 string prompt = house.Name + " is restored.";
                 if (!saves.State.repairedBuildingIds.Contains(house.Id))
+                {
                     prompt = "[E] Repair " + house.Name + " (" + saves.State.wood + " / " + house.WoodCost + " wood)";
+                }
                 target = new Target { Kind = "house", Id = house.Id, Prompt = prompt };
             }
             if (saves.State.bridgeRepaired && arcadeMiner != null)
@@ -501,19 +617,24 @@ namespace MiningTown
                 }
             }
             if (rowan != null)
+            {
                 PickValleyTarget(ref target, ref best, rowan.position.x, rowan.position.z, "rowan", "", "[E] Talk to Rowan, the surveyor");
+            }
             ConsiderValleyTargets(ref target, ref best);
             ConsiderExpansionResidents(ref target, ref best);
-            if (String.IsNullOrEmpty(target.Kind) && !saves.State.bridgeRepaired
-                && Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ) < best)
+            if (String.IsNullOrEmpty(target.Kind) && !saves.State.bridgeRepaired && Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ) < best)
+            {
                 target.Prompt = "Talk to Cal beside the trail to repair the bridge.";
+            }
             return target;
         }
 
         private void Interact()
         {
-            if (interfaceScreen != InterfaceScreen.Playing || mapOpen || pendingAction != null
-                || npcInteractionState != NpcInteractionState.Idle) return;
+            if (interfaceScreen != InterfaceScreen.Playing || mapOpen || pendingAction != null || npcInteractionState != NpcInteractionState.Idle)
+            {
+                return;
+            }
             Target target = NearestTarget();
             switch (target.Kind)
             {
@@ -540,7 +661,9 @@ namespace MiningTown
             int repairedCount = saves.State.repairedBuildingIds.Count;
             saves.RepairBuilding(buildingId);
             if (saves.State.repairedBuildingIds.Count > repairedCount)
+            {
                 PlayGameplayEffect(houseRepairCue);
+            }
         }
 
         private void RefreshWorld()
@@ -564,7 +687,10 @@ namespace MiningTown
             fixedBridge.SetActive(saves.State.bridgeRepaired);
             UpdateMaraOutside();
             RefreshValleyExpansion();
-            if (teleport) SnapCamera();
+            if (teleport)
+            {
+                SnapCamera();
+            }
         }
 
         private void BuildWorld()
@@ -613,7 +739,10 @@ namespace MiningTown
             int firstTreePart = transform.childCount;
             for (int z = -17; z < 38; z += 4)
             {
-                if (z >= 17 && z <= 24) continue;
+                if (z >= 17 && z <= 24)
+                {
+                    continue;
+                }
                 BuildTree(-24f, z); BuildTree(24f, z + 1);
             }
             for (int x = -21; x <= 21; x += 4) { BuildTree(x, -19f); BuildTree(x, 38f); }
@@ -668,8 +797,9 @@ namespace MiningTown
                 for (int i = 0; i < 4; i++)
                     Shape("Rubble", PrimitiveType.Cube, new Vector3(-1f + i * 0.65f, 0.35f, -1.2f), new Vector3(0.45f, 0.7f, 0.5f), stone, damaged.transform);
                 if (definition.Id == "ruins")
-                    Shape("Brass survey marker", PrimitiveType.Cube, new Vector3(0.56f, 0.95f, -1.38f),
-                        new Vector3(0.34f, 0.25f, 0.06f), gold, root.transform);
+                {
+                    Shape("Brass survey marker", PrimitiveType.Cube, new Vector3(0.56f, 0.95f, -1.38f), new Vector3(0.34f, 0.25f, 0.06f), gold, root.transform);
+                }
                 return;
             }
             Shape("Door", PrimitiveType.Cube, new Vector3(0, 0.8f, -1.39f), new Vector3(0.65f, 1.6f, 0.1f), timber, root.transform);
@@ -686,7 +816,10 @@ namespace MiningTown
             }
             Shape("Chimney", PrimitiveType.Cube, new Vector3(0.8f, 3.1f, 0.5f), new Vector3(0.45f, 1, 0.5f), stone, root.transform);
             Shape("Front trim", PrimitiveType.Cube, new Vector3(0, 2.2f, -1.42f), new Vector3(3, 0.14f, 0.12f), cream, restored.transform);
-            if (definition.Id == "workshop") BuildWorkshopFront(root.transform, damaged.transform, restored.transform);
+            if (definition.Id == "workshop")
+            {
+                BuildWorkshopFront(root.transform, damaged.transform, restored.transform);
+            }
         }
 
         private void BuildResources()
@@ -757,16 +890,33 @@ namespace MiningTown
         private Material Colored(Color color)
         {
             Material material;
-            if (worldMaterial != null) material = new Material(worldMaterial);
+            if (worldMaterial != null)
+            {
+                material = new Material(worldMaterial);
+            }
             else
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-                if (shader == null) shader = Shader.Find("Unlit/Color");
-                if (shader == null) throw new InvalidOperationException("Create the demo with the Mining Town menu to assign its material.");
+                if (shader == null)
+                {
+                    shader = Shader.Find("Unlit/Color");
+                }
+
+                if (shader == null)
+                {
+                    throw new InvalidOperationException("Create the demo with the Mining Town menu to assign its material.");
+                }
+
                 material = new Material(shader);
             }
-            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", color);
+            }
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", color);
+            }
             materials.Add(material);
             return material;
         }
@@ -780,13 +930,27 @@ namespace MiningTown
             item.transform.localScale = scale;
             item.GetComponent<Renderer>().sharedMaterial = material;
             Collider collider = item.GetComponent<Collider>();
-            if (collider != null) { collider.enabled = false; if (Application.isPlaying) Destroy(collider); else DestroyImmediate(collider); }
+            if (collider != null)
+            {
+                collider.enabled = false;
+                if (Application.isPlaying)
+                {
+                    Destroy(collider);
+                }
+                else
+                {
+                    DestroyImmediate(collider);
+                }
+            }
             return item;
         }
 
         private void Styles()
         {
-            if (titleStyle != null) return;
+            if (titleStyle != null)
+            {
+                return;
+            }
             interfaceFont = Resources.Load<Font>("MiningTownUI/PixelifySans");
             mastheadStyle = DisplayStyle(56);
             titleStyle = DisplayStyle(32);
@@ -819,7 +983,10 @@ namespace MiningTown
             {
                 font = interfaceFont, fontSize = size, wordWrap = true
             };
-            if (bold) style.fontStyle = FontStyle.Bold;
+            if (bold)
+            {
+                style.fontStyle = FontStyle.Bold;
+            }
             style.normal.textColor = Parchment;
             return style;
         }
@@ -843,7 +1010,10 @@ namespace MiningTown
 
         private bool Button(Rect rect, string caption, GUIStyle style = null)
         {
-            if (style == null) style = buttonStyle;
+            if (style == null)
+            {
+                style = buttonStyle;
+            }
             bool hovered = GUI.enabled && rect.Contains(GuiPointer());
             Color face = Charcoal;
             Color border = TimberBrown;
@@ -887,7 +1057,10 @@ namespace MiningTown
 
         private void OnGUI()
         {
-            if (saves == null || player == null) return;
+            if (saves == null || player == null)
+            {
+                return;
+            }
             Matrix4x4 oldMatrix = GUI.matrix;
             Vector2 offset = UiOffset;
             float scale = UiScale;
@@ -895,36 +1068,79 @@ namespace MiningTown
                 new Vector3(scale, scale, 1));
             Styles();
             GUI.enabled = pendingAction == null;
-            if (interfaceScreen == InterfaceScreen.Title) DrawTitleMenu();
-            else if (interfaceScreen == InterfaceScreen.Paused) DrawPauseMenu();
-            else if (openingActive) DrawOpening();
-            else DrawGameplayInterface();
+            if (interfaceScreen == InterfaceScreen.Title)
+            {
+                DrawTitleMenu();
+            }
+            else if (interfaceScreen == InterfaceScreen.Paused)
+            {
+                DrawPauseMenu();
+            }
+            else if (openingActive)
+            {
+                DrawOpening();
+            }
+            else
+            {
+                DrawGameplayInterface();
+            }
             GUI.enabled = true;
-            if (pendingAction != null) DrawConfirmation();
+            if (pendingAction != null)
+            {
+                DrawConfirmation();
+            }
             GUI.matrix = oldMatrix;
         }
 
         private void DrawGameplayInterface()
         {
-            if (ArcadeIsOpen) DrawMinecart();
-            else if (IsInMaraShop) DrawMaraShop();
-            else if (mapOpen) DrawExpandedMap();
+            if (ArcadeIsOpen)
+            {
+                DrawMinecart();
+            }
+            else if (IsInMaraShop)
+            {
+                DrawMaraShop();
+            }
+            else if (mapOpen)
+            {
+                DrawExpandedMap();
+            }
             else
             {
                 DrawWorldLabels();
                 switch (npcInteractionState)
                 {
-                    case NpcInteractionState.TalkingToMiner: DrawArcadeDialogue(); break;
-                    case NpcInteractionState.TalkingToBridgeKeeper: DrawBridgeKeeperDialogue(); break;
-                    case NpcInteractionState.TalkingToMaraOutside: DrawMaraOutsideDialogue(); break;
-                    case NpcInteractionState.TalkingToLena: DrawLenaDialogue(); break;
-                    case NpcInteractionState.TalkingToRowan: DrawRowanDialogue(); break;
-                    case NpcInteractionState.TalkingToNora: DrawExpansionResident(true); break;
-                    case NpcInteractionState.TalkingToInez: DrawExpansionResident(false); break;
-                    default: DrawHud(); return;
+                    case NpcInteractionState.TalkingToMiner:
+                        DrawArcadeDialogue();
+                        break;
+                    case NpcInteractionState.TalkingToBridgeKeeper:
+                        DrawBridgeKeeperDialogue();
+                        break;
+                    case NpcInteractionState.TalkingToMaraOutside:
+                        DrawMaraOutsideDialogue();
+                        break;
+                    case NpcInteractionState.TalkingToLena:
+                        DrawLenaDialogue();
+                        break;
+                    case NpcInteractionState.TalkingToRowan:
+                        DrawRowanDialogue();
+                        break;
+                    case NpcInteractionState.TalkingToNora:
+                        DrawExpansionResident(true);
+                        break;
+                    case NpcInteractionState.TalkingToInez:
+                        DrawExpansionResident(false);
+                        break;
+                    default:
+                        DrawHud();
+                        return;
                 }
             }
-            if (Button(new Rect(1080, 8, 176, 35), "Pause [M]")) OpenPauseMenu();
+            if (Button(new Rect(1080, 8, 176, 35), "Pause [M]"))
+            {
+                OpenPauseMenu();
+            }
         }
 
         private void DrawOpening()
@@ -935,11 +1151,20 @@ namespace MiningTown
             GUI.Label(new Rect(47, 554, 820, 43), OpeningTitles[openingShot], titleStyle);
             GUI.Label(new Rect(47, 607, 852, 70), OpeningCaptions[openingShot], openingCaptionStyle);
             string next = "Continue [E]";
-            if (openingShot == OpeningCaptions.Length - 1) next = "Enter town [E]";
+            if (openingShot == OpeningCaptions.Length - 1)
+            {
+                next = "Enter town [E]";
+            }
             bool advance = Button(new Rect(912, 622, 150, 47), next, primaryButtonStyle);
             bool skip = Button(new Rect(1074, 622, 150, 47), "Skip intro [Esc]");
-            if (skip) FinishOpening();
-            else if (advance) AdvanceOpening();
+            if (skip)
+            {
+                FinishOpening();
+            }
+            else if (advance)
+            {
+                AdvanceOpening();
+            }
         }
 
         private void DrawHud()
@@ -949,20 +1174,28 @@ namespace MiningTown
             DrawHudCounter(72, "Honor", displayedHonor, honorChangedAt, false);
 
             string bridgeStatus = "Bridge closed";
-            if (saves.State.bridgeRepaired) bridgeStatus = "Bridge open";
+            if (saves.State.bridgeRepaired)
+            {
+                bridgeStatus = "Bridge open";
+            }
             FramedPanel(new Rect(24, 122, 260, 35), PanelInk);
             GUI.Label(new Rect(34, 127, 244, 25), bridgeStatus + "   ·   Repairs "
                 + saves.State.repairedBuildingIds.Count + "/" + GameRules.RepairableHouseCount, smallStyle);
 
-            if (Button(new Rect(845, 23, 157, 42), "Pause [M]")) OpenPauseMenu();
+            if (Button(new Rect(845, 23, 157, 42), "Pause [M]"))
+            {
+                OpenPauseMenu();
+            }
             DrawTownMap(new Rect(1022, 23, 234, 242));
 
             FramedPanel(new Rect(24, 582, 1232, 114), PanelInk);
             GUI.Label(new Rect(42, 593, 1190, 28), DemoObjective(), headingStyle);
             Target target = NearestTarget();
             GUI.Label(new Rect(42, 627, 1016, 29), target.Prompt, textStyle);
-            if (!String.IsNullOrEmpty(target.Kind) &&
-                Button(new Rect(1080, 625, 156, 48), "Interact [E]", primaryButtonStyle)) Interact();
+            if (!String.IsNullOrEmpty(target.Kind) && Button(new Rect(1080, 625, 156, 48), "Interact [E]", primaryButtonStyle))
+            {
+                Interact();
+            }
             GUI.Label(new Rect(42, 663, 1000, 29), saves.Status, smallStyle);
         }
 
@@ -979,7 +1212,10 @@ namespace MiningTown
             GUI.Label(new Rect(356, 320, 568, 65), "Unsaved progress in the current session will be lost.", textStyle);
             if (Button(new Rect(356, 397, 274, 49), "Continue", primaryButtonStyle))
             { Action action = pendingAction; pendingAction = null; action(); }
-            if (Button(new Rect(647, 397, 274, 49), "Cancel")) pendingAction = null;
+            if (Button(new Rect(647, 397, 274, 49), "Cancel"))
+            {
+                pendingAction = null;
+            }
         }
 
         private void DrawWorldLabels()
@@ -987,23 +1223,37 @@ namespace MiningTown
             foreach (BuildingDefinition house in WorldLayout.Buildings)
             {
                 string name = house.Name;
-                if (house.Id == ShopBuildingId) name = "Mara's Shop";
+                if (house.Id == ShopBuildingId)
+                {
+                    name = "Mara's Shop";
+                }
                 string label = name + (!house.CanRepair ? " [LOCKED]"
                     : saves.State.repairedBuildingIds.Contains(house.Id) ? " [REPAIRED]" : " [" + house.WoodCost + " wood]");
                 WorldLabel(new Vector3(house.X, 3.7f, house.Z), label);
             }
             string bridgeLabel = "BROKEN BRIDGE · Talk to Cal";
-            if (saves.State.bridgeRepaired) bridgeLabel = "BRIDGE OPEN";
+            if (saves.State.bridgeRepaired)
+            {
+                bridgeLabel = "BRIDGE OPEN";
+            }
             WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), bridgeLabel);
             WorldLabel(new Vector3(WorldLayout.MineX, 4.5f, WorldLayout.MineDoorZ + 3), "SEALED MINE");
             if (arcadeMiner != null)
+            {
                 WorldLabel(arcadeMiner.position + Vector3.up * 2.6f, "Eli · Arcade");
+            }
             if (bridgeKeeper != null)
+            {
                 WorldLabel(bridgeKeeper.position + Vector3.up * 2.6f, "Cal · Bridge keeper");
+            }
             if (lena != null)
+            {
                 WorldLabel(lena.position + Vector3.up * 2.6f, "Lena · Caretaker");
+            }
             if (rowan != null)
+            {
                 WorldLabel(rowan.position + Vector3.up * 2.6f, "Rowan · Surveyor");
+            }
             DrawValleyLabels();
         }
 
@@ -1013,7 +1263,10 @@ namespace MiningTown
             Vector2 uiPoint = ScreenToUi(point);
             float x = uiPoint.x;
             float y = uiPoint.y;
-            if (point.z < 0 || x < 130 || x > 1150 || y < 145 || y > 555) return;
+            if (point.z < 0 || x < 130 || x > 1150 || y < 145 || y > 555)
+            {
+                return;
+            }
             float width = tagStyle.CalcSize(new GUIContent(caption)).x + 16;
             Rect rect = new Rect(Mathf.Clamp(x - width / 2f, 20, 1260 - width), y - 15, width, 30);
             Panel(rect, PanelInk);
@@ -1027,7 +1280,10 @@ namespace MiningTown
             DrawGardenNotes();
             DrawRestorationChecklist();
             DrawResidentDirectory();
-            if (Button(new Rect(535, 653, 210, 42), "Close map [N]")) mapOpen = false;
+            if (Button(new Rect(535, 653, 210, 42), "Close map [N]"))
+            {
+                mapOpen = false;
+            }
         }
 
         private Vector2 MiniPoint(Rect map, float x, float z)
@@ -1045,12 +1301,29 @@ namespace MiningTown
         private void OnDestroy()
         {
             if (saves != null) { saves.StateChanged -= RefreshWorld; WorldLayout.ResetLayout(); }
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying)
+            {
+                return;
+            }
             DestroyExplorerFrames();
-            foreach (Sprite frame in residentFrames) if (frame != null) Destroy(frame);
-            if (wheelTexture != null) Destroy(wheelTexture);
-            if (mapIconAtlas != null) Destroy(mapIconAtlas);
-            foreach (Material material in materials) if (material != null) Destroy(material);
+            foreach (Sprite frame in residentFrames)
+                if (frame != null)
+                {
+                    Destroy(frame);
+                }
+            if (wheelTexture != null)
+            {
+                Destroy(wheelTexture);
+            }
+            if (mapIconAtlas != null)
+            {
+                Destroy(mapIconAtlas);
+            }
+            foreach (Material material in materials)
+                if (material != null)
+                {
+                    Destroy(material);
+                }
         }
     }
 }

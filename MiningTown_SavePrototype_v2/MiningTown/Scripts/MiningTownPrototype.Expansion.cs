@@ -39,7 +39,10 @@ namespace MiningTown
                 stone = Colored(new Color(0.38f, 0.41f, 0.39f));
                 damagedWall = Colored(new Color(0.43f, 0.45f, 0.40f));
             }
-            if (roadMaterial == null) roadMaterial = Colored(new Color(0.61f, 0.53f, 0.39f));
+            if (roadMaterial == null)
+            {
+                roadMaterial = Colored(new Color(0.61f, 0.53f, 0.39f));
+            }
             ground.position = new Vector3((WorldLayout.MinX + WorldLayout.MaxX) / 2f, ground.position.y,
                 (WorldLayout.MinZ + WorldLayout.MaxZ) / 2f);
             ground.localScale = new Vector3(WorldLayout.MaxX - WorldLayout.MinX + 2, ground.localScale.y,
@@ -47,10 +50,16 @@ namespace MiningTown
             river.position = new Vector3(ground.position.x, river.position.y, river.position.z);
             river.localScale = new Vector3(ground.localScale.x, river.localScale.y, river.localScale.z);
             Transform oldBoundary = transform.Find("Boundary Trees");
-            if (oldBoundary != null) oldBoundary.gameObject.SetActive(false);
+            if (oldBoundary != null)
+            {
+                oldBoundary.gameObject.SetActive(false);
+            }
 
             foreach (BuildingDefinition definition in WorldLayout.Buildings)
-                if (!houses.Exists(house => house.Id == definition.Id)) BuildHouse(definition, houses.Count);
+                if (!houses.Exists(house => house.Id == definition.Id))
+                {
+                    BuildHouse(definition, houses.Count);
+                }
             BuildResources(); // Appends missing bundles to existing editable scenes as well.
 
             ValleyRoad("Western road", -16, -1, 29, 2.4f);
@@ -106,15 +115,24 @@ namespace MiningTown
             for (int x = -56; x < 54; x += 4) { BuildTree(x, -41); BuildTree(x, 68); }
             for (int z = -36; z < 67; z += 5)
             {
-                if (z > WorldLayout.RiverSouth - 2 && z < WorldLayout.RiverNorth + 2) continue;
+                if (z > WorldLayout.RiverSouth - 2 && z < WorldLayout.RiverNorth + 2)
+                {
+                    continue;
+                }
                 BuildTree(-60, z); BuildTree(56, z);
             }
             // Decorations avoid the walking lanes and resource/cache positions.
             for (int x = -55; x < -33; x += 6)
                 for (int z = -31; z < 16; z += 9)
-                    if (FarFromValleyTargets(x, z)) BuildTree(x, z);
+                    if (FarFromValleyTargets(x, z))
+                    {
+                        BuildTree(x, z);
+                    }
             for (int x = -48; x < 50; x += 12)
-                if (FarFromValleyTargets(x, 63)) BuildTree(x, 63);
+                if (FarFromValleyTargets(x, 63))
+                {
+                    BuildTree(x, 63);
+                }
 
             Material blue = Colored(new Color(0.35f, 0.73f, 0.75f));
             foreach (ValleySite site in ExpansionRules.Supplies)
@@ -134,7 +152,10 @@ namespace MiningTown
             }
             foreach (HouseView house in houses)
             {
-                if (house.Definition == null) house.Definition = WorldLayout.FindBuilding(house.Id);
+                if (house.Definition == null)
+                {
+                    house.Definition = WorldLayout.FindBuilding(house.Id);
+                }
                 BuildLamp(house.Definition.DoorX + 1.8f, house.Definition.DoorZ);
             }
             foreach (float x in new float[] { -26, -12, 2, 16, 30, 46 }) BuildLamp(x, -2.7f);
@@ -158,11 +179,20 @@ namespace MiningTown
         private bool FarFromValleyTargets(float x, float z)
         {
             foreach (ResourcePoint point in WorldLayout.Resources)
-                if (Mathf.Abs(x - point.X) < 2.7f && Mathf.Abs(z - point.Z) < 3.8f) return false;
+                if (Mathf.Abs(x - point.X) < 2.7f && Mathf.Abs(z - point.Z) < 3.8f)
+                {
+                    return false;
+                }
             foreach (ValleySite site in ExpansionRules.Supplies)
-                if (Mathf.Abs(x - site.X) < 3 && Mathf.Abs(z - site.Z) < 4) return false;
+                if (Mathf.Abs(x - site.X) < 3 && Mathf.Abs(z - site.Z) < 4)
+                {
+                    return false;
+                }
             foreach (ValleySite site in ExpansionRules.Landmarks)
-                if (Mathf.Abs(x - site.X) < 3 && Mathf.Abs(z - site.Z) < 4) return false;
+                if (Mathf.Abs(x - site.X) < 3 && Mathf.Abs(z - site.Z) < 4)
+                {
+                    return false;
+                }
             return true;
         }
 
@@ -178,24 +208,38 @@ namespace MiningTown
         private void RefreshValleyExpansion()
         {
             SaveData s = saves.State;
-            if (forestBarrier != null) forestBarrier.SetActive(!s.forestTrailCleared);
+            if (forestBarrier != null)
+            {
+                forestBarrier.SetActive(!s.forestTrailCleared);
+            }
             for (int i = 0; i < supplyViews.Count; i++) supplyViews[i].SetActive(!ExpansionRules.Has(s, ExpansionRules.Supplies[i].Id));
             foreach (GameObject lamp in valleyLamps) lamp.SetActive(s.powerRestored);
-            if (circuitOn != null) circuitOn.SetActive(s.powerRestored);
-            if (beanVines != null) beanVines.SetActive(s.beansPlanted);
+            if (circuitOn != null)
+            {
+                circuitOn.SetActive(s.powerRestored);
+            }
+            if (beanVines != null)
+            {
+                beanVines.SetActive(s.beansPlanted);
+            }
         }
 
         private void ConsiderValleyTargets(ref Target target, ref float best)
         {
             if (!saves.State.forestTrailCleared)
-                PickValleyTarget(ref target, ref best, ExpansionRules.TrailX, ExpansionRules.TrailZ,
-                    "trail", "", "[E] Clear forest trail (" + saves.State.wood + " / 6 wood; cabin required)");
+            {
+                PickValleyTarget(ref target, ref best, ExpansionRules.TrailX, ExpansionRules.TrailZ, "trail", "", "[E] Clear forest trail (" + saves.State.wood + " / 6 wood; cabin required)");
+            }
             foreach (ValleySite site in ExpansionRules.Supplies)
                 if (!ExpansionRules.Has(saves.State, site.Id))
+                {
                     PickValleyTarget(ref target, ref best, site.X, site.Z, "supply", site.Id, "[E] Recover " + site.Name);
+                }
             foreach (ValleySite site in ExpansionRules.Landmarks)
                 if (!saves.State.inspectedLandmarkIds.Contains(site.Id))
+                {
                     PickValleyTarget(ref target, ref best, site.X, site.Z, "landmark", site.Id, "[E] Explore " + site.Name + " (+5 Honor)");
+                }
             if (ExpansionRules.Repaired(saves.State, "forester"))
             {
                 BuildingDefinition cabin = WorldLayout.FindBuilding("forester");
@@ -207,19 +251,27 @@ namespace MiningTown
         private void PickValleyTarget(ref Target target, ref float best, float x, float z, string kind, string id, string prompt)
         {
             float distance = Distance(x, z);
-            if (distance >= best) return;
+            if (distance >= best)
+            {
+                return;
+            }
             best = distance; target = new Target { Kind = kind, Id = id, Prompt = prompt };
         }
 
         private ValleyObjective NeedWood(string task, float x, float z, int cost)
         {
-            if (saves.State.wood >= cost) return new ValleyObjective(task + "  |  " + cost + " wood", x, z);
+            if (saves.State.wood >= cost)
+            {
+                return new ValleyObjective(task + "  |  " + cost + " wood", x, z);
+            }
             float nearest = float.MaxValue; ResourcePoint chosen = new ResourcePoint(x, z);
             foreach (int id in RemainingWood())
             {
                 ResourcePoint p = WorldLayout.Resources[id];
-                if ((!saves.State.bridgeRepaired && p.Z > WorldLayout.RiverNorth)
-                    || !WorldLayout.IsWalkable(p.X, p.Z, saves.State)) continue;
+                if ((!saves.State.bridgeRepaired && p.Z > WorldLayout.RiverNorth) || !WorldLayout.IsWalkable(p.X, p.Z, saves.State))
+                {
+                    continue;
+                }
                 float d = Distance(p.X, p.Z);
                 if (d < nearest) { nearest = d; chosen = p; }
             }
@@ -229,7 +281,10 @@ namespace MiningTown
         private IEnumerable<int> RemainingWood()
         {
             for (int i = 0; i < WorldLayout.Resources.Length; i++)
-                if (!saves.State.collectedWoodIds.Contains(i)) yield return i;
+                if (!saves.State.collectedWoodIds.Contains(i))
+                {
+                    yield return i;
+                }
         }
 
         private ValleyObjective RepairGoal(string id)
@@ -241,21 +296,43 @@ namespace MiningTown
         private ValleyObjective CurrentValleyObjective()
         {
             SaveData s = saves.State;
-            if (!ExpansionRules.Repaired(s, "miner")) return RepairGoal("miner");
+            if (!ExpansionRules.Repaired(s, "miner"))
+            {
+                return RepairGoal("miner");
+            }
             if (!s.bridgeRepaired)
+            {
                 return NeedWood("Talk to Cal at the northeast bridge", bridgeKeeper.position.x, bridgeKeeper.position.z, GameRules.BridgeWoodCost);
+            }
             if (s.minecartRounds < 1)
+            {
                 return new ValleyObjective("Meet Eli and finish a Lucky Minecart round for his supply map", arcadeMiner.position.x, arcadeMiner.position.z);
+            }
             if (!ExpansionRules.Repaired(s, "workshop"))
             {
                 BuildingDefinition shop = WorldLayout.FindBuilding("workshop");
                 return NeedWood("Help Mara reopen her shop", shop.DoorX, shop.DoorZ, shop.WoodCost);
             }
-            if (!ExpansionRules.Repaired(s, "forester")) return RepairGoal("forester");
-            if (!s.forestTrailCleared) return NeedWood("Clear the western forest trail", ExpansionRules.TrailX, ExpansionRules.TrailZ, 6);
-            if (!ExpansionRules.Has(s, "tools")) return new ValleyObjective("Recover the tool chest in the western forest", -51, 8);
-            if (!ExpansionRules.Repaired(s, "depot")) return RepairGoal("depot");
-            if (!ExpansionRules.Repaired(s, "pump")) return RepairGoal("pump");
+            if (!ExpansionRules.Repaired(s, "forester"))
+            {
+                return RepairGoal("forester");
+            }
+            if (!s.forestTrailCleared)
+            {
+                return NeedWood("Clear the western forest trail", ExpansionRules.TrailX, ExpansionRules.TrailZ, 6);
+            }
+            if (!ExpansionRules.Has(s, "tools"))
+            {
+                return new ValleyObjective("Recover the tool chest in the western forest", -51, 8);
+            }
+            if (!ExpansionRules.Repaired(s, "depot"))
+            {
+                return RepairGoal("depot");
+            }
+            if (!ExpansionRules.Repaired(s, "pump"))
+            {
+                return RepairGoal("pump");
+            }
             if (ExpansionRules.Parts(s) < 3)
             {
                 ValleySite next = null; float nearest = float.MaxValue;
@@ -267,25 +344,50 @@ namespace MiningTown
                 }
                 return new ValleyObjective("Recover electrical parts (" + ExpansionRules.Parts(s) + "/3): " + next.Name, next.X, next.Z);
             }
-            if (!ExpansionRules.Repaired(s, "station")) return RepairGoal("station");
+            if (!ExpansionRules.Repaired(s, "station"))
+            {
+                return RepairGoal("station");
+            }
             if (!s.powerRestored)
+            {
                 return NeedWood("Talk to Inez to restore town power", inez.position.x, inez.position.z, ExpansionRules.PowerCost);
+            }
             if (!s.electedMayor)
+            {
                 return new ValleyObjective("Talk to Nora in the south garden about the town vote", nora.position.x, nora.position.z);
+            }
             foreach (BuildingDefinition h in WorldLayout.Buildings)
-                if (h.CanRepair && !ExpansionRules.Repaired(s, h.Id)) return RepairGoal(h.Id);
+                if (h.CanRepair && !ExpansionRules.Repaired(s, h.Id))
+                {
+                    return RepairGoal(h.Id);
+                }
             return new ValleyObjective("CHAPTER ONE RESTORED! Explore 3 town memories or replay Lucky Minecart.", 0, -1);
         }
 
         private void DrawValleyLabels()
         {
-            if (!saves.State.forestTrailCleared) WorldLabel(new Vector3(-30, 2, -1), "WESTERN TRAIL / 6 WOOD");
+            if (!saves.State.forestTrailCleared)
+            {
+                WorldLabel(new Vector3(-30, 2, -1), "WESTERN TRAIL / 6 WOOD");
+            }
             foreach (ValleySite site in ExpansionRules.Supplies)
-                if (!ExpansionRules.Has(saves.State, site.Id)) WorldLabel(new Vector3(site.X, 1.8f, site.Z), site.Name);
+                if (!ExpansionRules.Has(saves.State, site.Id))
+                {
+                    WorldLabel(new Vector3(site.X, 1.8f, site.Z), site.Name);
+                }
             foreach (ValleySite site in ExpansionRules.Landmarks)
-                if (!saves.State.inspectedLandmarkIds.Contains(site.Id)) WorldLabel(new Vector3(site.X, 2, site.Z), "MEMORY: " + site.Name);
-            if (nora != null) WorldLabel(nora.position + Vector3.up * 2.6f, "Nora · Gardener");
-            if (inez != null) WorldLabel(inez.position + Vector3.up * 2.6f, "Inez · Electrician");
+                if (!saves.State.inspectedLandmarkIds.Contains(site.Id))
+                {
+                    WorldLabel(new Vector3(site.X, 2, site.Z), "MEMORY: " + site.Name);
+                }
+            if (nora != null)
+            {
+                WorldLabel(nora.position + Vector3.up * 2.6f, "Nora · Gardener");
+            }
+            if (inez != null)
+            {
+                WorldLabel(inez.position + Vector3.up * 2.6f, "Inez · Electrician");
+            }
         }
     }
 }

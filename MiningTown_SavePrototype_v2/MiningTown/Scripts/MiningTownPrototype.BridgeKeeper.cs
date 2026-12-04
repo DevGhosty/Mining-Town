@@ -25,8 +25,13 @@ namespace MiningTown
             bool repaired = saves.State.bridgeRepaired;
             string line = BridgeKeeperDialogue.Open;
             if (!repaired)
+            {
                 line = string.Format(BridgeKeeperDialogue.Broken, GameRules.BridgeWoodCost, saves.State.wood);
-            if (calWoodTipsOpen) line = BridgeKeeperDialogue.WoodTips;
+            }
+            if (calWoodTipsOpen)
+            {
+                line = BridgeKeeperDialogue.WoodTips;
+            }
 
             DrawNpcDialoguePanel("THE RIVER CROSSING", "Cal, bridge keeper", line, bridgeKeeper);
             if (!repaired && !calWoodTipsOpen)
@@ -35,17 +40,27 @@ namespace MiningTown
                 if (Button(new Rect(262, 592, 242, 42), BridgeKeeperDialogue.Repair))
                 {
                     saves.RepairBridge();
-                    if (saves.State.bridgeRepaired) PlayGameplayEffect(bridgeRepairCue);
+                    if (saves.State.bridgeRepaired)
+                    {
+                        PlayGameplayEffect(bridgeRepairCue);
+                    }
                 }
                 GUI.enabled = true;
             }
 
             string tipsLabel = "Where can I find wood?";
-            if (calWoodTipsOpen) tipsLabel = "Back";
+            if (calWoodTipsOpen)
+            {
+                tipsLabel = "Back";
+            }
             if (Button(new Rect(519, 592, 242, 42), tipsLabel))
+            {
                 calWoodTipsOpen = !calWoodTipsOpen;
+            }
             if (Button(new Rect(776, 592, 242, 42), BridgeKeeperDialogue.Leave))
+            {
                 npcInteractionState = NpcInteractionState.Idle;
+            }
         }
     }
 }

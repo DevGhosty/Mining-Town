@@ -42,7 +42,11 @@ namespace MiningTown
         public static int Parts(SaveData s)
         {
             int count = 0;
-            for (int i = 1; i < Supplies.Length; i++) if (Has(s, Supplies[i].Id)) count++;
+            for (int i = 1; i < Supplies.Length; i++)
+                if (Has(s, Supplies[i].Id))
+                {
+                    count++;
+                }
             return count;
         }
         public static bool Complete(SaveData s)
@@ -52,9 +56,13 @@ namespace MiningTown
         {
             message = "";
             if (id == "depot" && (!Has(s, "tools") || !Repaired(s, "workshop")))
+            {
                 message = "Reopen Mara’s shop and recover the tool chest in the western forest first.";
+            }
             else if ((id == "pump" || id == "station") && !Repaired(s, "depot"))
+            {
                 message = "Repair the eastern Railway Depot first so its tools can be used here.";
+            }
             return message.Length == 0;
         }
 
@@ -106,7 +114,10 @@ namespace MiningTown
 
         public static bool TryRestorePower(SaveData s, out string message)
         {
-            if (!CanRestorePower(s, out message)) return false;
+            if (!CanRestorePower(s, out message))
+            {
+                return false;
+            }
             s.wood -= PowerCost; s.powerRestored = true; s.honor += 40;
             message = "POWER RESTORED! +40 Honor. Warm lamps light the valley. Finish the remaining homes to complete Chapter One.";
             return true;
@@ -119,36 +130,67 @@ namespace MiningTown
         {
             error = null;
             if (s.recoveredSupplyIds == null || s.inspectedLandmarkIds == null)
+            {
                 error = "Expansion progress is missing.";
+            }
             else if (s.minecartRounds < 0 || (s.minecartRounds > 0 && !s.bridgeRepaired))
+            {
                 error = "Invalid minigame record.";
+            }
             else
             {
                 var unique = new HashSet<string>();
                 foreach (string id in s.recoveredSupplyIds)
                 {
                     if (!unique.Add(id) || Array.Find(Supplies, item => item.Id == id) == null)
-                    { error = "Invalid or repeated supply ID."; return false; }
+                    {
+                        error = "Invalid or repeated supply ID.";
+                        return false;
+                    }
+
                     if (id == "tools" ? !s.forestTrailCleared : (!s.bridgeRepaired || s.minecartRounds < 1 || !Repaired(s, "depot")))
-                    { error = "Supply prerequisites are missing."; return false; }
+                    {
+                        error = "Supply prerequisites are missing.";
+                        return false;
+                    }
                 }
+
                 unique.Clear();
                 foreach (string id in s.inspectedLandmarkIds)
                 {
                     ValleySite site = Array.Find(Landmarks, item => item.Id == id);
                     if (site == null || !unique.Add(id) || (site.Z > WorldLayout.RiverNorth && !s.bridgeRepaired))
-                    { error = "Invalid landmark progress."; return false; }
+                    {
+                        error = "Invalid landmark progress.";
+                        return false;
+                    }
                 }
+
                 foreach (string id in s.repairedBuildingIds)
-                    if (!CanRepair(s, id, out error)) return false;
+                    if (!CanRepair(s, id, out error))
+                    {
+                        return false;
+                    }
+
                 error = null;
-                if (s.forestTrailCleared && !Repaired(s, "forester")) error = "The forest trail requires the cabin repair.";
+                if (s.forestTrailCleared && !Repaired(s, "forester"))
+                {
+                    error = "The forest trail requires the cabin repair.";
+                }
+
                 if (!s.forestTrailCleared)
+                {
                     foreach (int id in s.collectedWoodIds)
                         if (WorldLayout.Resources[id].X < -32f && WorldLayout.Resources[id].Z < WorldLayout.RiverSouth)
+                        {
                             error = "Western supplies require the cleared trail.";
+                        }
+                }
+
                 if (s.powerRestored && (Parts(s) != 3 || !Repaired(s, "station") || !Repaired(s, "pump") || !Repaired(s, "workshop")))
+                {
                     error = "Power restoration prerequisites are missing.";
+                }
             }
             return error == null;
         }

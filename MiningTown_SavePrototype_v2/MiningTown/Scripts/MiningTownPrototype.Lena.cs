@@ -27,20 +27,29 @@ namespace MiningTown
             string line = LenaDialogue.Greeting;
             bool repaired = saves.State.repairedBuildingIds.Contains(lenaHouse.Id);
             if (lenaDialoguePage == LenaDialogue.Page.History)
+            {
                 line = LenaDialogue.History;
+            }
             else if (lenaDialoguePage == LenaDialogue.Page.Repairs)
             {
                 line = string.Format(LenaDialogue.Repairs, lenaHouse.WoodCost, saves.State.wood);
-                if (repaired) line = LenaDialogue.Repaired;
+                if (repaired)
+                {
+                    line = LenaDialogue.Repaired;
+                }
             }
 
             DrawNpcDialoguePanel("MAIN STREET", "Lena, caretaker", line, lena);
             if (lenaDialoguePage == LenaDialogue.Page.Greeting)
             {
                 if (Button(new Rect(262, 592, 242, 42), LenaDialogue.AskAboutRepairs))
+                {
                     lenaDialoguePage = LenaDialogue.Page.Repairs;
+                }
                 if (Button(new Rect(519, 592, 242, 42), LenaDialogue.AskAboutTown))
+                {
                     lenaDialoguePage = LenaDialogue.Page.History;
+                }
             }
             else
             {
@@ -48,15 +57,21 @@ namespace MiningTown
                 {
                     GUI.enabled = saves.State.wood >= lenaHouse.WoodCost;
                     if (Button(new Rect(262, 592, 242, 42), LenaDialogue.RepairHouse))
+                    {
                         RepairHouseWithCue(lenaHouse.Id);
+                    }
                     GUI.enabled = true;
                 }
                 if (Button(new Rect(519, 592, 242, 42), LenaDialogue.Back))
+                {
                     lenaDialoguePage = LenaDialogue.Page.Greeting;
+                }
             }
 
             if (Button(new Rect(776, 592, 242, 42), LenaDialogue.Leave))
+            {
                 npcInteractionState = NpcInteractionState.Idle;
+            }
         }
     }
 }

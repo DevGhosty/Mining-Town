@@ -29,15 +29,21 @@ namespace MiningTown
             if (progress == RuinsSurveyProgress.NotStarted)
             {
                 if (Button(new Rect(262, 592, 242, 42), RowanDialogue.Accept))
+                {
                     saves.StartRuinsSurvey();
+                }
             }
             else if (progress == RuinsSurveyProgress.MarkerFound)
             {
                 if (Button(new Rect(262, 592, 242, 42), RowanDialogue.Report))
+                {
                     saves.ReportRuinsMarker();
+                }
             }
             if (Button(new Rect(519, 592, 242, 42), RowanDialogue.Leave))
+            {
                 npcInteractionState = NpcInteractionState.Idle;
+            }
         }
     }
 }

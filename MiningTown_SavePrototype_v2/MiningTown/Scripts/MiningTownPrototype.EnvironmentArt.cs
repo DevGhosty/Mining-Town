@@ -15,18 +15,27 @@ namespace MiningTown
                 Texture2D stoneTile = Resources.Load<Texture2D>(CainosArtPath + "Stone");
                 ApplyTerrainTile(ground.GetComponent<MeshRenderer>(), textureShader, grassTile, 6f);
                 foreach (MeshRenderer road in roads)
-                    if (IsOriginalRoad(road.name)) ApplyTerrainTile(road, textureShader, stoneTile, 4f);
+                    if (IsOriginalRoad(road.name))
+                    {
+                        ApplyTerrainTile(road, textureShader, stoneTile, 4f);
+                    }
             }
 
             HouseView workshop = houses.Find(house => house.Id == "workshop");
-            if (workshop == null) return;
+            if (workshop == null)
+            {
+                return;
+            }
             PlaceCainosProp("Barrel", workshop.Root, new Vector3(1.7f, 0.03f, -2.02f));
             PlaceCainosProp("Crates", workshop.Root, new Vector3(-1.78f, 0.03f, -2.02f));
         }
 
         private void ApplyTerrainTile(MeshRenderer renderer, Shader shader, Texture2D texture, float unitsPerTile)
         {
-            if (texture == null) return;
+            if (texture == null)
+            {
+                return;
+            }
             var material = new Material(shader);
             material.mainTexture = texture;
             Vector3 scale = renderer.transform.lossyScale;
@@ -38,7 +47,10 @@ namespace MiningTown
         private void PlaceCainosProp(string asset, Transform parent, Vector3 position)
         {
             Sprite sprite = Resources.Load<Sprite>(CainosArtPath + asset);
-            if (sprite == null) return;
+            if (sprite == null)
+            {
+                return;
+            }
 
             GameObject item = Group(asset, parent);
             item.transform.localPosition = position;

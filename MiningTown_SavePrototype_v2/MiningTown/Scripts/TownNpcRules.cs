@@ -13,24 +13,54 @@ namespace MiningTown
             switch (action)
             {
                 case TownAction.BuySeeds:
-                    if (!ExpansionRules.Repaired(state, "workshop")) reason = "The store is still boarded up.";
-                    else if (state.beanSeedsPurchased) reason = "Mara's seed packet has already been sold.";
-                    else if (state.wood < SeedPrice) reason = "A packet costs " + SeedPrice + " wood.";
+                    if (!ExpansionRules.Repaired(state, "workshop"))
+                    {
+                        reason = "The store is still boarded up.";
+                    }
+                    else if (state.beanSeedsPurchased)
+                    {
+                        reason = "Mara's seed packet has already been sold.";
+                    }
+                    else if (state.wood < SeedPrice)
+                    {
+                        reason = "A packet costs " + SeedPrice + " wood.";
+                    }
                     break;
                 case TownAction.AcceptGarden:
-                    if (state.gardenPromised) reason = "You already agreed to help Nora.";
+                    if (state.gardenPromised)
+                    {
+                        reason = "You already agreed to help Nora.";
+                    }
                     break;
                 case TownAction.PlantSeeds:
-                    if (!state.gardenPromised) reason = "Speak to Nora about the old plot.";
-                    else if (state.beansPlanted) reason = "The beans are already planted.";
-                    else if (!state.beanSeedsPurchased) reason = "Bring the bean seeds from Mara's counter.";
+                    if (!state.gardenPromised)
+                    {
+                        reason = "Speak to Nora about the old plot.";
+                    }
+                    else if (state.beansPlanted)
+                    {
+                        reason = "The beans are already planted.";
+                    }
+                    else if (!state.beanSeedsPurchased)
+                    {
+                        reason = "Bring the bean seeds from Mara's counter.";
+                    }
                     break;
                 case TownAction.RestorePower:
                     return ExpansionRules.CanRestorePower(state, out reason);
                 case TownAction.HoldVote:
-                    if (state.electedMayor) reason = "The town already elected you.";
-                    else if (!state.powerRestored) reason = "Restore town power before calling the vote.";
-                    else if (state.honor < ElectionHonor) reason = "The vote needs " + ElectionHonor + " Honor.";
+                    if (state.electedMayor)
+                    {
+                        reason = "The town already elected you.";
+                    }
+                    else if (!state.powerRestored)
+                    {
+                        reason = "Restore town power before calling the vote.";
+                    }
+                    else if (state.honor < ElectionHonor)
+                    {
+                        reason = "The vote needs " + ElectionHonor + " Honor.";
+                    }
                     break;
             }
             return reason.Length == 0;
@@ -38,7 +68,10 @@ namespace MiningTown
 
         public static bool TryChangeTown(TownAction action, SaveData state, out string message)
         {
-            if (!CanChoose(action, state, out message)) return false;
+            if (!CanChoose(action, state, out message))
+            {
+                return false;
+            }
             switch (action)
             {
                 case TownAction.AcceptGarden:
@@ -69,11 +102,17 @@ namespace MiningTown
         {
             error = null;
             if (state.beanSeedsPurchased && !ExpansionRules.Repaired(state, "workshop"))
+            {
                 error = "The seed sale requires an open store.";
+            }
             else if (state.beansPlanted && (!state.gardenPromised || !state.beanSeedsPurchased))
+            {
                 error = "The bean row needs Nora's request and a purchased packet.";
+            }
             else if (state.electedMayor && state.honor < ElectionHonor)
+            {
                 error = "The town vote requires sufficient Honor.";
+            }
             return error == null;
         }
 
