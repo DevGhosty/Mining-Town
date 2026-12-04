@@ -841,8 +841,10 @@ namespace MiningTown
             Panel(new Rect(20, 20, 330, 108), new Color(0.07f, 0.13f, 0.15f, 0.96f));
             GUI.Label(new Rect(36, 28, 306, 34), "MINING TOWN", titleStyle);
             GUI.Label(new Rect(36, 68, 305, 25), "WOOD  " + saves.State.wood + "     HONOR  " + saves.State.honor, headingStyle);
-            GUI.Label(new Rect(36, 98, 305, 24), "Houses " + saves.State.repairedBuildingIds.Count + "/4    Bridge: "
-                + (saves.State.bridgeRepaired ? "OPEN" : "BROKEN"), smallStyle);
+            string bridgeStatus = "BROKEN";
+            if (saves.State.bridgeRepaired) bridgeStatus = "OPEN";
+            GUI.Label(new Rect(36, 98, 305, 24), "Buildings " + saves.State.repairedBuildingIds.Count + "/"
+                + GameRules.RepairableHouseCount + "    Bridge: " + bridgeStatus, smallStyle);
             Panel(new Rect(370, 20, 640, 50), new Color(0.07f, 0.13f, 0.15f, 0.94f));
             GUI.Label(new Rect(388, 31, 610, 32), "Move  WASD / Arrows     Interact  E     Menu  M     Map  N", textStyle);
             GUI.enabled = pendingAction == null && !mapOpen;
