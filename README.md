@@ -7,7 +7,7 @@ Run `./scripts/prepare-unity-project.sh /path/to/empty-project` to assemble the 
 
 For a local browser build, run Unity with `-batchmode -quit -projectPath /path/to/project -buildTarget WebGL -executeMethod MiningTown.Editor.MiningTownWebBuild.Build -customBuildPath /path/to/web-build`. Zip the contents of the output folder with `index.html` at the root.
 
-The **Mining Town WebGL** workflow can also package the browser ZIP when run manually in GitHub Actions. Set the Unity repository secrets using the [GameCI setup guide](https://game.ci/docs/github/builder/), then download the build artifact and extract `Mining-Town-WebGL.zip` from it.
+The **Mining Town WebGL** workflow can also package the browser ZIP. GitHub requires the workflow on the repository’s default branch for [manual runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow). Set the Unity repository secrets using the [GameCI setup guide](https://game.ci/docs/github/builder/), then download the build artifact and extract `Mining-Town-WebGL.zip` from it.
 
 Upload the browser ZIP through the itch.io project dashboard. Set the project kind to **HTML** and mark the upload **This file will be played in the browser**. Preview the game before sharing the link and include the audio and sprite credits below on the release page.
 
