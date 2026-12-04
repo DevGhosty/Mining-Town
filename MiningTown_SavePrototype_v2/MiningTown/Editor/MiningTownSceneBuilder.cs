@@ -15,7 +15,10 @@ namespace MiningTown.Editor
         {
             if (EditorApplication.isPlaying)
             { EditorUtility.DisplayDialog("Mining Town", "Stop Play mode first.", "OK"); return; }
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
 
             string folder = "Assets/MiningTown/Generated";
             Directory.CreateDirectory(folder);
@@ -24,7 +27,9 @@ namespace MiningTown.Editor
                 ? "Unlit/Color" : "Universal Render Pipeline/Unlit";
             Shader shader = Shader.Find(shaderName);
             if (shader == null)
+            {
                 throw new InvalidOperationException("Use a Built-In 3D or Universal 3D project for this prototype.");
+            }
             string materialPath = AssetDatabase.GenerateUniqueAssetPath(folder + "/WorldMaterial.mat");
             var material = new Material(shader);
             AssetDatabase.CreateAsset(material, materialPath);

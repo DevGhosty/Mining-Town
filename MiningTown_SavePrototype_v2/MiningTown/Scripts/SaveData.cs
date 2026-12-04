@@ -74,7 +74,10 @@ namespace MiningTown
         }
         private static List<string> CopyIds(List<string> ids)
         {
-            if (ids == null) return null;
+            if (ids == null)
+            {
+                return null;
+            }
             return new List<string>(ids);
         }
     }

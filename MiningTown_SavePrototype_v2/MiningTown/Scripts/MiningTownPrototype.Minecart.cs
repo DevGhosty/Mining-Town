@@ -44,7 +44,9 @@ namespace MiningTown
                 StartMinecartRound();
             }
             else if (minecartPhase == MinecartPhase.Result)
+            {
                 StartMinecartRound();
+            }
 
             if (!minecartClipsLoaded)
             {
@@ -117,7 +119,10 @@ namespace MiningTown
                 PlayMinecartCue(1);
             }
 
-            if (elapsed < WheelSpinSeconds + WheelHoldSeconds) return;
+            if (elapsed < WheelSpinSeconds + WheelHoldSeconds)
+            {
+                return;
+            }
 
             if (spinRoll >= MinecartWinChance * 100)
             {
@@ -136,7 +141,10 @@ namespace MiningTown
         private static string MinecartPoints(BigInteger points)
         {
             string digits = points.ToString();
-            if (digits.Length <= 10) return digits;
+            if (digits.Length <= 10)
+            {
+                return digits;
+            }
             return digits.Substring(0, 1) + "." + digits.Substring(1, 2) + "e" + (digits.Length - 1);
         }
 
@@ -173,7 +181,10 @@ namespace MiningTown
             GUI.enabled = !MinecartSpinning;
             bool back = Button(new Rect(934, 69, 178, 36), "Back to miner [Esc]");
             GUI.enabled = true;
-            if (back) ReturnToArcadeMiner();
+            if (back)
+            {
+                ReturnToArcadeMiner();
+            }
         }
 
         private void DrawCartChoices()
@@ -186,7 +197,9 @@ namespace MiningTown
                 FramedPanel(new Rect(x, 280, 306, 292), Charcoal);
                 DrawCoveredCart(x + 153, 385);
                 if (Button(new Rect(x + 24, 490, 258, 55), CartNames[i], mineChoiceStyle))
+                {
                     RevealCart(i);
+                }
             }
             GUI.Label(new Rect(168, 611, 940, 32), "Minecart points are for this minigame.", smallStyle);
         }
@@ -215,7 +228,9 @@ namespace MiningTown
                 pointerAngle = wheelAngle;
             }
             else if (doubleStreak > 0)
+            {
                 status = "Double! Bank it or spin again.";
+            }
 
             GUI.Label(new Rect(168, 201, 940, 40), status, headingStyle);
             DrawMinecartWheel(new Rect(193, 252, 336, 336), pointerAngle);
@@ -229,9 +244,13 @@ namespace MiningTown
             if (!spinning)
             {
                 if (Button(new Rect(565, 452, 262, 54), "Bank points", mineChoiceStyle))
+                {
                     FinishMinecartRound(revealedPrize);
+                }
                 else if (Button(new Rect(839, 452, 271, 54), $"Spin for {MinecartPoints(revealedPrize * 2)}", primaryButtonStyle))
+                {
                     StartWheelSpin();
+                }
             }
             GUI.Label(new Rect(565, 529, 545, 55), "A bust loses this round’s prize. Bank it to lock in your score.", textStyle);
             Panel(new Rect(184, 610, 13, 13), MineTeal);
@@ -242,7 +261,10 @@ namespace MiningTown
 
         private void DrawMinecartWheel(Rect rect, float angle)
         {
-            if (wheelTexture == null || wheelChance != MinecartWinChance) BuildWheelTexture();
+            if (wheelTexture == null || wheelChance != MinecartWinChance)
+            {
+                BuildWheelTexture();
+            }
             GUI.DrawTexture(rect, wheelTexture);
 
             float radians = angle * Mathf.Deg2Rad;
@@ -253,7 +275,10 @@ namespace MiningTown
             {
                 Vector2 location = rect.center + direction * (rect.width * (0.43f - point * 0.034f));
                 float size = 4f * pixel;
-                if (point == 4) size = 3f * pixel;
+                if (point == 4)
+                {
+                    size = 3f * pixel;
+                }
                 Panel(new Rect(Mathf.Round(location.x / pixel) * pixel - size / 2f,
                     Mathf.Round(location.y / pixel) * pixel - size / 2f, size, size), MineGold);
             }
@@ -275,7 +300,10 @@ namespace MiningTown
                 float dx = x + 0.5f - WheelSize / 2f;
                 float dy = y + 0.5f - WheelSize / 2f;
                 float radius = Mathf.Sqrt(dx * dx + dy * dy);
-                if (radius >= 46f) continue;
+                if (radius >= 46f)
+                {
+                    continue;
+                }
 
                 float angle = Mathf.Repeat(Mathf.Atan2(dx, dy) * Mathf.Rad2Deg, 360f);
                 bool doubleWedge = angle < wheelChance * 3.6f;
@@ -286,13 +314,30 @@ namespace MiningTown
                     color = new Color32(64, 150, 129, 255);
                     highlight = new Color32(77, 170, 142, 255);
                 }
-                if (((x + y) & 3) == 0) color = highlight;
-                if (Mathf.Repeat(angle + 1f, 36f) < 2f) color = new Color32(42, 57, 52, 255);
-                if (radius >= 39f) color = new Color32(107, 67, 37, 255);
-                if (radius >= 42f || radius < 11f) color = new Color32(191, 129, 63, 255);
-                if (radius >= 44.5f || radius < 6f) color = new Color32(51, 34, 30, 255);
+                if (((x + y) & 3) == 0)
+                {
+                    color = highlight;
+                }
+                if (Mathf.Repeat(angle + 1f, 36f) < 2f)
+                {
+                    color = new Color32(42, 57, 52, 255);
+                }
+                if (radius >= 39f)
+                {
+                    color = new Color32(107, 67, 37, 255);
+                }
+                if (radius >= 42f || radius < 11f)
+                {
+                    color = new Color32(191, 129, 63, 255);
+                }
+                if (radius >= 44.5f || radius < 6f)
+                {
+                    color = new Color32(51, 34, 30, 255);
+                }
                 if (radius >= 40f && radius < 44f && Mathf.Repeat(angle + 2.5f, 36f) < 5f)
+                {
                     color = new Color32(247, 198, 108, 255);
+                }
                 pixels[y * WheelSize + x] = color;
             }
             wheelTexture.SetPixels32(pixels);
@@ -304,14 +349,23 @@ namespace MiningTown
             GUI.Label(new Rect(168, 201, 940, 40), roundResult, headingStyle);
             DrawMinecartScore(roundScore);
             string minerLine = "The miner grins and covers the carts again.";
-            if (roundScore.IsZero) minerLine = "The miner sets out three fresh carts for the next round.";
+            if (roundScore.IsZero)
+            {
+                minerLine = "The miner sets out three fresh carts for the next round.";
+            }
             GUI.Label(new Rect(168, 434, 940, 40), minerLine, textStyle);
             if (Button(new Rect(168, 506, 488, 55), "Play again", mineChoiceStyle))
+            {
                 StartMinecartRound();
+            }
             if (Button(new Rect(680, 506, 432, 55), "Return to miner", mineChoiceStyle))
+            {
                 ReturnToArcadeMiner();
+            }
             if (saves.State.minecartRounds > 0)
+            {
                 GUI.Label(new Rect(168, 610, 940, 32), "Eli’s supply map is unlocked. Keep playing or look for the marked crates.", smallStyle);
+            }
         }
 
         private void DrawMinecartScore(BigInteger score)
@@ -319,10 +373,16 @@ namespace MiningTown
             float reveal = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - revealedAt) / 0.28f);
             FramedPanel(new Rect(168, 265, 944, 132), Charcoal);
             Color barColor = new Color(0.55f, 0.46f, 0.38f);
-            if (score > 0) barColor = MineTeal;
+            if (score > 0)
+            {
+                barColor = MineTeal;
+            }
             Panel(new Rect(168, 393, 944 * reveal, 4), barColor);
             string pointLabel = "points";
-            if (score.IsOne) pointLabel = "point";
+            if (score.IsOne)
+            {
+                pointLabel = "point";
+            }
             GUI.Label(new Rect(168, 269 + 17 * (1f - reveal), 944, 117),
                 $"+{MinecartPoints(score)} {pointLabel}", mineScoreStyle);
         }

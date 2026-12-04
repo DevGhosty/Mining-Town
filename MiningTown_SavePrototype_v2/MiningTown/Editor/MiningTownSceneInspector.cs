@@ -21,7 +21,10 @@ namespace MiningTown.Editor
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode
                 || EditorUtility.IsPersistent(demo) || !demo.gameObject.scene.IsValid()))
             {
-                if (GUILayout.Button("Create Editable Scene Copy")) MakeCopy(demo);
+                if (GUILayout.Button("Create Editable Scene Copy"))
+                {
+                    MakeCopy(demo);
+                }
             }
         }
 
@@ -33,23 +36,38 @@ namespace MiningTown.Editor
                 EditorUtility.DisplayDialog("Mining Town", "Save the current scene first.", "OK");
                 return;
             }
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
             string directory = Path.GetDirectoryName(scene.path).Replace('\\', '/');
             string path = AssetDatabase.GenerateUniqueAssetPath(directory + "/MiningTownEditable.unity");
-            if (!EditorSceneManager.SaveScene(scene, path, true)) return;
+            if (!EditorSceneManager.SaveScene(scene, path, true))
+            {
+                return;
+            }
 
             var copy = EditorSceneManager.OpenScene(path);
             MiningTownPrototype demo = null;
             foreach (GameObject root in copy.GetRootGameObjects())
             {
                 demo = root.GetComponentInChildren<MiningTownPrototype>(true);
-                if (demo != null) break;
+                if (demo != null)
+                {
+                    break;
+                }
             }
-            if (demo == null) throw new InvalidOperationException("The scene copy is missing its town.");
+            if (demo == null)
+            {
+                throw new InvalidOperationException("The scene copy is missing its town.");
+            }
             string folderName = Path.GetFileNameWithoutExtension(path) + "_Materials";
             string folder = AssetDatabase.GenerateUniqueAssetPath(directory + "/" + folderName);
             string guid = AssetDatabase.CreateFolder(directory, Path.GetFileName(folder));
-            if (string.IsNullOrEmpty(guid)) throw new IOException("Could not create the town materials folder.");
+            if (string.IsNullOrEmpty(guid))
+            {
+                throw new IOException("Could not create the town materials folder.");
+            }
             int index = 0;
             demo.BakeForScene(material =>
             {
@@ -58,10 +76,15 @@ namespace MiningTown.Editor
             });
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(copy);
-            if (!EditorSceneManager.SaveScene(copy)) throw new IOException("Could not save the editable scene.");
+            if (!EditorSceneManager.SaveScene(copy))
+            {
+                throw new IOException("Could not save the editable scene.");
+            }
             Selection.activeGameObject = demo.gameObject;
             if (SceneView.lastActiveSceneView != null)
+            {
                 SceneView.lastActiveSceneView.FrameSelected();
+            }
             GUIUtility.ExitGUI();
         }
     }

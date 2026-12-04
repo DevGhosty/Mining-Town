@@ -33,9 +33,13 @@ namespace MiningTown
         private Transform PlaceResident(string name, Vector3 position, Color fallbackTint, ResidentPortrait portrait)
         {
             if (residentsAtlas == null)
+            {
                 residentsAtlas = Resources.Load<Texture2D>("MiningTownNPC/Townspeople");
+            }
             if (residentsAtlas == null || sceneCamera == null)
+            {
                 return PlaceTownNpc(name, position, fallbackTint);
+            }
 
             int column = (int)portrait;
             if (residentFrames[column, 0] == null)
@@ -62,10 +66,16 @@ namespace MiningTown
             for (int i = 0; i < residentRenderers.Count; i++)
             {
                 SpriteRenderer renderer = residentRenderers[i];
-                if (!renderer.gameObject.activeInHierarchy) continue;
+                if (!renderer.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
                 int column = (int)residentPortraits[i];
                 int frame = 0;
-                if ((Time.unscaledTime + column * 0.53f) % 3.7f < 0.17f) frame = 1;
+                if ((Time.unscaledTime + column * 0.53f) % 3.7f < 0.17f)
+                {
+                    frame = 1;
+                }
                 renderer.sprite = residentFrames[column, frame];
             }
         }
@@ -95,13 +105,19 @@ namespace MiningTown
         private void TalkToArcadeMiner()
         {
             arcadeDialogueNode = ArcadeDialogue.Node.Greeting;
-            if (saves.State.minecartRounds > 0) arcadeDialogueNode = ArcadeDialogue.Node.WelcomeBack;
+            if (saves.State.minecartRounds > 0)
+            {
+                arcadeDialogueNode = ArcadeDialogue.Node.WelcomeBack;
+            }
             npcInteractionState = NpcInteractionState.TalkingToMiner;
         }
 
         private void ChooseArcadeDialogue(ArcadeDialogue.Action choice)
         {
-            if (npcInteractionState != NpcInteractionState.TalkingToMiner) return;
+            if (npcInteractionState != NpcInteractionState.TalkingToMiner)
+            {
+                return;
+            }
 
             switch (choice)
             {
@@ -126,7 +142,10 @@ namespace MiningTown
 
         private void ReturnToArcadeMiner()
         {
-            if (MinecartSpinning) return;
+            if (MinecartSpinning)
+            {
+                return;
+            }
             TalkToArcadeMiner();
         }
 

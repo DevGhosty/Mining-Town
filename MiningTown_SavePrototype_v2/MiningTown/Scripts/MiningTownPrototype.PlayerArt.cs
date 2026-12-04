@@ -21,7 +21,10 @@ namespace MiningTown
         private void ApplyExplorerArt()
         {
             Texture2D atlas = Resources.Load<Texture2D>("MiningTownPlayer/Explorer");
-            if (atlas == null || atlas.width < 192 || atlas.height < 256) return;
+            if (atlas == null || atlas.width < 192 || atlas.height < 256)
+            {
+                return;
+            }
 
             for (int row = 0; row < explorerFrames.GetLength(0); row++)
             {
@@ -45,13 +48,19 @@ namespace MiningTown
             foreach (string part in PlaceholderParts)
             {
                 Transform placeholder = player.Find(part);
-                if (placeholder != null) placeholder.gameObject.SetActive(false);
+                if (placeholder != null)
+                {
+                    placeholder.gameObject.SetActive(false);
+                }
             }
         }
 
         private void UpdateExplorerArt()
         {
-            if (explorerRenderer == null) return;
+            if (explorerRenderer == null)
+            {
+                return;
+            }
 
             Vector3 displacement = player.position - previousPlayerPosition;
             previousPlayerPosition = player.position;
@@ -82,7 +91,10 @@ namespace MiningTown
         private void DestroyExplorerFrames()
         {
             foreach (Sprite frame in explorerFrames)
-                if (frame != null) Destroy(frame);
+                if (frame != null)
+                {
+                    Destroy(frame);
+                }
         }
     }
 }

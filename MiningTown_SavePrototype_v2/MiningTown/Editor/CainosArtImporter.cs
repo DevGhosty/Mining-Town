@@ -14,7 +14,10 @@ namespace MiningTown.Editor
         private static void PickArchive()
         {
             string archive = EditorUtility.OpenFilePanel("Select the Cainos Top Down Basic ZIP", "", "zip");
-            if (!string.IsNullOrEmpty(archive)) Import(archive);
+            if (!string.IsNullOrEmpty(archive))
+            {
+                Import(archive);
+            }
         }
 
         public static void ImportFromCommandLine()
@@ -22,7 +25,9 @@ namespace MiningTown.Editor
             string[] args = Environment.GetCommandLineArgs();
             int index = Array.IndexOf(args, "-cainosArchive");
             if (index < 0 || index + 1 >= args.Length)
+            {
                 throw new ArgumentException("Pass -cainosArchive followed by the Cainos ZIP path.");
+            }
             Import(args[index + 1]);
         }
 
@@ -43,7 +48,10 @@ namespace MiningTown.Editor
         private static void WriteTile(ZipArchive zip, string entry, RectInt crop, string name, bool sprite)
         {
             ZipArchiveEntry file = zip.GetEntry(entry);
-            if (file == null) throw new InvalidDataException("Missing " + entry + " in the Cainos ZIP.");
+            if (file == null)
+            {
+                throw new InvalidDataException("Missing " + entry + " in the Cainos ZIP.");
+            }
             using (var data = new MemoryStream())
             using (Stream stream = file.Open())
             {
@@ -53,7 +61,9 @@ namespace MiningTown.Editor
                 try
                 {
                     if (!source.LoadImage(data.ToArray()) || source.width < crop.xMax || source.height < crop.yMax)
+                    {
                         throw new InvalidDataException("Unexpected texture layout in " + entry);
+                    }
                     tile.SetPixels(source.GetPixels(crop.x, source.height - crop.yMax, crop.width, crop.height));
                     tile.Apply();
                     string path = OutputFolder + "/" + name + ".png";

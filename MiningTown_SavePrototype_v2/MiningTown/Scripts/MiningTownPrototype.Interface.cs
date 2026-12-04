@@ -74,7 +74,10 @@ namespace MiningTown
 
         private void OpenPauseMenu()
         {
-            if (interfaceScreen != InterfaceScreen.Playing) return;
+            if (interfaceScreen != InterfaceScreen.Playing)
+            {
+                return;
+            }
             interfaceScreen = InterfaceScreen.Paused;
             showSettings = false;
             showSaveTools = false;
@@ -92,7 +95,10 @@ namespace MiningTown
 
         private void ResetInteraction()
         {
-            if (IsInMaraShop) LeaveMaraShop();
+            if (IsInMaraShop)
+            {
+                LeaveMaraShop();
+            }
             npcInteractionState = NpcInteractionState.Idle;
             mapOpen = false;
         }
@@ -114,7 +120,10 @@ namespace MiningTown
         {
             SaveData previous = saves.State;
             saves.LoadLocal();
-            if (previous == saves.State) return;
+            if (previous == saves.State)
+            {
+                return;
+            }
             ResetInteraction();
             hasSession = true;
             interfaceScreen = InterfaceScreen.Playing;
@@ -125,7 +134,10 @@ namespace MiningTown
         {
             SaveData previous = saves.State;
             saves.ImportJson();
-            if (previous != saves.State) ResetInteraction();
+            if (previous != saves.State)
+            {
+                ResetInteraction();
+            }
         }
 
         private void DrawTitleMenu()
@@ -139,25 +151,41 @@ namespace MiningTown
             float y = 330;
             if (hasSession)
             {
-                if (Button(new Rect(116, y, 403, 48), "Resume game", primaryButtonStyle)) ResumeGame();
+                if (Button(new Rect(116, y, 403, 48), "Resume game", primaryButtonStyle))
+                {
+                    ResumeGame();
+                }
                 y += 58;
             }
             GUIStyle newGameStyle = primaryButtonStyle;
-            if (hasSession) newGameStyle = buttonStyle;
+            if (hasSession)
+            {
+                newGameStyle = buttonStyle;
+            }
             if (Button(new Rect(116, y, 403, 48), "New game", newGameStyle))
+            {
                 ConfirmIfDirty("Start a new game?", BeginNewGame);
+            }
             if (saves.HasLocalSave && Button(new Rect(116, y + 58, 403, 48), "Continue from save"))
+            {
                 ConfirmIfDirty("Load saved progress?", TryLoadFromTitle);
+            }
 
             string help = "WASD / arrows to move   ·   E to interact";
-            if (titleStatus != null) help = titleStatus;
+            if (titleStatus != null)
+            {
+                help = titleStatus;
+            }
             GUI.Label(new Rect(117, 536, 400, 53), help, smallStyle);
         }
 
         private void TryLoadFromTitle()
         {
             LoadGame();
-            if (interfaceScreen == InterfaceScreen.Title) titleStatus = saves.Status;
+            if (interfaceScreen == InterfaceScreen.Title)
+            {
+                titleStatus = saves.Status;
+            }
         }
 
         private void DrawPauseMenu()
@@ -178,15 +206,29 @@ namespace MiningTown
                 return;
             }
 
-            if (Button(new Rect(402, 200, 476, 55), "Resume game [M]", primaryButtonStyle)) ResumeGame();
-            if (Button(new Rect(402, 267, 231, 49), "Save game")) saves.SaveLocal();
+            if (Button(new Rect(402, 200, 476, 55), "Resume game [M]", primaryButtonStyle))
+            {
+                ResumeGame();
+            }
+            if (Button(new Rect(402, 267, 231, 49), "Save game"))
+            {
+                saves.SaveLocal();
+            }
             GUI.enabled = saves.HasLocalSave && pendingAction == null;
             if (Button(new Rect(647, 267, 231, 49), "Load game"))
+            {
                 ConfirmIfDirty("Load saved progress?", LoadGame);
+            }
             GUI.enabled = pendingAction == null;
-            if (Button(new Rect(402, 328, 476, 49), "Audio settings")) showSettings = true;
+            if (Button(new Rect(402, 328, 476, 49), "Audio settings"))
+            {
+                showSettings = true;
+            }
 #if !UNITY_WEBGL || UNITY_EDITOR
-            if (Button(new Rect(402, 389, 476, 49), "Save tools")) showSaveTools = true;
+            if (Button(new Rect(402, 389, 476, 49), "Save tools"))
+            {
+                showSaveTools = true;
+            }
 #endif
             if (Button(new Rect(402, 450, 476, 49), "Main menu"))
             {
@@ -195,7 +237,10 @@ namespace MiningTown
             }
 
             string status = saves.Status;
-            if (saves.HasUnsavedChanges) status = "Unsaved progress\n" + status;
+            if (saves.HasUnsavedChanges)
+            {
+                status = "Unsaved progress\n" + status;
+            }
             GUI.Label(new Rect(402, 526, 478, 81), status, smallStyle);
         }
 
@@ -204,7 +249,10 @@ namespace MiningTown
             GUI.Label(new Rect(402, 200, 460, 33), "Audio settings", headingStyle);
             DrawAudioRow(251, "Music", ref musicEnabled, MusicPreference);
             DrawAudioRow(317, "Sound effects", ref effectsEnabled, EffectsPreference);
-            if (Button(new Rect(402, 480, 476, 49), "Back")) showSettings = false;
+            if (Button(new Rect(402, 480, 476, 49), "Back"))
+            {
+                showSettings = false;
+            }
         }
 
         private void DrawAudioRow(float y, string caption, ref bool enabled, string preference)
@@ -217,23 +265,43 @@ namespace MiningTown
                 value = "On";
                 style = primaryButtonStyle;
             }
-            if (!Button(new Rect(672, y, 206, 51), value, style)) return;
+            if (!Button(new Rect(672, y, 206, 51), value, style))
+            {
+                return;
+            }
             enabled = !enabled;
             int stored = 0;
-            if (enabled) stored = 1;
+            if (enabled)
+            {
+                stored = 1;
+            }
             PlayerPrefs.SetInt(preference, stored);
             PlayerPrefs.Save();
-            if (!effectsEnabled) gameplayEffects.Stop();
+            if (!effectsEnabled)
+            {
+                gameplayEffects.Stop();
+            }
         }
 
         private void DrawSaveTools()
         {
             GUI.Label(new Rect(402, 200, 460, 33), "Save tools", headingStyle);
-            if (Button(new Rect(402, 248, 476, 49), "Export saved game")) saves.ExportJson();
+            if (Button(new Rect(402, 248, 476, 49), "Export saved game"))
+            {
+                saves.ExportJson();
+            }
             if (Button(new Rect(402, 309, 476, 49), "Import saved game"))
+            {
                 ConfirmIfDirty("Import saved progress?", ImportGame);
-            if (Button(new Rect(402, 370, 476, 49), "Open save folder")) saves.OpenSaveFolder();
-            if (Button(new Rect(402, 431, 476, 49), "Back")) showSaveTools = false;
+            }
+            if (Button(new Rect(402, 370, 476, 49), "Open save folder"))
+            {
+                saves.OpenSaveFolder();
+            }
+            if (Button(new Rect(402, 431, 476, 49), "Back"))
+            {
+                showSaveTools = false;
+            }
             GUI.Label(new Rect(402, 520, 478, 90), saves.Status, smallStyle);
         }
 
@@ -247,8 +315,14 @@ namespace MiningTown
             }
             else
             {
-                if (displayedWood != state.wood) woodChangedAt = Time.unscaledTime;
-                if (displayedHonor != state.honor) honorChangedAt = Time.unscaledTime;
+                if (displayedWood != state.wood)
+                {
+                    woodChangedAt = Time.unscaledTime;
+                }
+                if (displayedHonor != state.honor)
+                {
+                    honorChangedAt = Time.unscaledTime;
+                }
             }
             displayedWood = state.wood;
             displayedHonor = state.honor;
@@ -258,7 +332,10 @@ namespace MiningTown
         {
             Rect row = new Rect(24, y, 260, 42);
             Color fill = PanelInk;
-            if (Time.unscaledTime - changedAt < 1.05f) fill = TimberBrown;
+            if (Time.unscaledTime - changedAt < 1.05f)
+            {
+                fill = TimberBrown;
+            }
             FramedPanel(row, fill);
             if (wood)
             {

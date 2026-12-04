@@ -68,7 +68,10 @@ namespace MiningTown
 
         private void PaintMapIcon(MapIcon icon, Vector2 point, float size)
         {
-            if (mapIconAtlas == null) MakeMapIconAtlas();
+            if (mapIconAtlas == null)
+            {
+                MakeMapIconAtlas();
+            }
             float tile = 1f / MapIconArt.Length;
             Rect uv = new Rect((int)icon * tile, 0f, tile, 1f);
             point.x = Mathf.Round(point.x);
@@ -95,14 +98,19 @@ namespace MiningTown
                 }
             }
             else if (Button(new Rect(box.x + 12, box.y + 6, 154, 26), "Town map [N]"))
+            {
                 mapOpen = true;
+            }
             GUI.Label(new Rect(box.xMax - 28, box.y + 6, 20, 26), "N", smallStyle);
 
             Rect map = new Rect(box.x + 14, box.y + top, box.width - 28, box.height - top - footer);
             DrawMapTerrain(map, expanded);
 
             var hover = new MapHover { Closest = float.PositiveInfinity };
-            if (expanded) hover.Pointer = GuiPointer();
+            if (expanded)
+            {
+                hover.Pointer = GuiPointer();
+            }
             DrawMapWood(map, expanded, ref hover);
             DrawMapBuildings(map, expanded, ref hover);
             DrawMapSites(map, expanded, ref hover);
@@ -112,15 +120,24 @@ namespace MiningTown
             {
                 Vector2 objective = MiniPoint(map, goal.X, goal.Z);
                 float size = 18;
-                if (expanded) size = 30;
+                if (expanded)
+                {
+                    size = 30;
+                }
                 PaintMapIcon(MapIcon.Goal, objective, size);
             }
 
             float playerSize = 12;
-            if (expanded) playerSize = 18;
+            if (expanded)
+            {
+                playerSize = 18;
+            }
             DrawMapMarker(MapIcon.Player, playerPoint, playerSize, "You", expanded, ref hover);
             DrawMapKey(map, expanded);
-            if (expanded && hover.Label != null) DrawMapTooltip(map, hover);
+            if (expanded && hover.Label != null)
+            {
+                DrawMapTooltip(map, hover);
+            }
         }
 
         private void DrawMapTerrain(Rect map, bool expanded)
@@ -131,14 +148,19 @@ namespace MiningTown
                 // Plot the actual scene roads, so the map follows changes to the town layout.
                 foreach (var road in roads)
                 {
-                    if (road == null || !road.enabled || !road.gameObject.activeInHierarchy) continue;
+                    if (road == null || !road.enabled || !road.gameObject.activeInHierarchy)
+                    {
+                        continue;
+                    }
                     Bounds bounds = road.bounds;
                     Vector2 start = MiniPoint(map, bounds.min.x, bounds.max.z);
                     Vector2 finish = MiniPoint(map, bounds.max.x, bounds.min.z);
                     start = Vector2.Max(start, map.min);
                     finish = Vector2.Min(finish, map.max);
                     if (finish.x > start.x && finish.y > start.y)
+                    {
                         Panel(Rect.MinMaxRect(start.x, start.y, finish.x, finish.y), MapRoad);
+                    }
                 }
             }
 
@@ -149,7 +171,9 @@ namespace MiningTown
             Panel(new Rect(map.x, south - 1, map.width, 1), DustTan);
             float bridge = MiniPoint(map, WorldLayout.BridgeX, 0f).x;
             if (saves.State.bridgeRepaired)
+            {
                 Panel(new Rect(bridge - 3, north, 6, south - north), Amber);
+            }
             else
             {
                 float end = (south - north) * 0.33f;
@@ -157,7 +181,10 @@ namespace MiningTown
                 Panel(new Rect(bridge - 3, south - end, 6, end), TimberBrown);
             }
 
-            if (!expanded) return;
+            if (!expanded)
+            {
+                return;
+            }
             DrawMapRegion(map, -47, -17, "Forest");
             DrawMapRegion(map, -9, -6, "Main St.");
             DrawMapRegion(map, 6, -39, "Gardens");
@@ -179,8 +206,14 @@ namespace MiningTown
             {
                 ResourcePoint wood = WorldLayout.Resources[id];
                 Vector2 point = MiniPoint(map, wood.X, wood.Z);
-                if (expanded) DrawMapMarker(MapIcon.Wood, point, 10, "Wood bundle", true, ref hover);
-                else PaintMapIcon(MapIcon.Wood, point, 6);
+                if (expanded)
+                {
+                    DrawMapMarker(MapIcon.Wood, point, 10, "Wood bundle", true, ref hover);
+                }
+                else
+                {
+                    PaintMapIcon(MapIcon.Wood, point, 6);
+                }
             }
         }
 
@@ -191,7 +224,10 @@ namespace MiningTown
                 Vector2 point = MiniPoint(map, house.X, house.Z);
                 MapIcon icon = MapIcon.DamagedHouse;
                 string name = house.Name;
-                if (house.Id == ShopBuildingId) name = "Mara’s shop";
+                if (house.Id == ShopBuildingId)
+                {
+                    name = "Mara’s shop";
+                }
                 string label = name + " (" + house.WoodCost + " wood)";
                 if (!house.CanRepair)
                 {
@@ -204,12 +240,23 @@ namespace MiningTown
                     label = name + " (repaired)";
                 }
 
-                if (expanded) DrawMapMarker(icon, point, 18, label, true, ref hover);
+                if (expanded)
+                {
+                    DrawMapMarker(icon, point, 18, label, true, ref hover);
+                }
                 else
                 {
                     Color shade = DustTan;
-                    if (icon == MapIcon.RestoredHouse) shade = Amber;
-                    if (icon == MapIcon.Locked) shade = MapStone;
+                    if (icon == MapIcon.RestoredHouse)
+                    {
+                        shade = Amber;
+                    }
+
+                    if (icon == MapIcon.Locked)
+                    {
+                        shade = MapStone;
+                    }
+
                     Panel(new Rect(point.x - 2, point.y - 2, 4, 4), shade);
                 }
             }
@@ -219,16 +266,31 @@ namespace MiningTown
         {
             foreach (ValleySite site in ExpansionRules.Supplies)
             {
-                if (ExpansionRules.Has(saves.State, site.Id)) continue;
+                if (ExpansionRules.Has(saves.State, site.Id))
+                {
+                    continue;
+                }
                 Vector2 point = MiniPoint(map, site.X, site.Z);
-                if (expanded) DrawMapMarker(MapIcon.Cache, point, 17, site.Name, true, ref hover);
-                else Panel(new Rect(point.x - 2, point.y - 2, 4, 4), MapSupply);
+                if (expanded)
+                {
+                    DrawMapMarker(MapIcon.Cache, point, 17, site.Name, true, ref hover);
+                }
+                else
+                {
+                    Panel(new Rect(point.x - 2, point.y - 2, 4, 4), MapSupply);
+                }
             }
-            if (!expanded) return;
+            if (!expanded)
+            {
+                return;
+            }
 
             foreach (ValleySite site in ExpansionRules.Landmarks)
             {
-                if (saves.State.inspectedLandmarkIds.Contains(site.Id)) continue;
+                if (saves.State.inspectedLandmarkIds.Contains(site.Id))
+                {
+                    continue;
+                }
                 DrawMapMarker(MapIcon.Memory, MiniPoint(map, site.X, site.Z), 15, site.Name, true, ref hover);
             }
             Vector2 mine = MiniPoint(map, WorldLayout.MineX, WorldLayout.MineDoorZ + 4);
@@ -257,10 +319,16 @@ namespace MiningTown
         private void DrawMapMarker(MapIcon icon, Vector2 point, float size, string label, bool expanded, ref MapHover hover)
         {
             PaintMapIcon(icon, point, size);
-            if (!expanded) return;
+            if (!expanded)
+            {
+                return;
+            }
             float distance = (point - hover.Pointer).sqrMagnitude;
             float radius = size / 2 + 3;
-            if (distance > radius * radius || distance > hover.Closest) return;
+            if (distance > radius * radius || distance > hover.Closest)
+            {
+                return;
+            }
             hover.Closest = distance;
             hover.Label = label;
         }
@@ -301,7 +369,10 @@ namespace MiningTown
             float width = smallStyle.CalcSize(text).x + 22;
             float x = Mathf.Clamp(hover.Pointer.x + 12, map.x + 3, map.xMax - width - 3);
             float y = hover.Pointer.y - 34;
-            if (y < map.y + 3) y = hover.Pointer.y + 13;
+            if (y < map.y + 3)
+            {
+                y = hover.Pointer.y + 13;
+            }
             FramedPanel(new Rect(x, y, width, 28), PanelInk);
             GUI.Label(new Rect(x + 10, y + 2, width - 20, 25), text, smallStyle);
         }

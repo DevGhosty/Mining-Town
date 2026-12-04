@@ -113,28 +113,44 @@ namespace MiningTown
         public static BuildingDefinition FindBuilding(string id)
         {
             foreach (BuildingDefinition building in Buildings)
-                if (building.Id == id) return building;
+                if (building.Id == id)
+                {
+                    return building;
+                }
             return null;
         }
 
         public static bool IsWalkable(float x, float z, bool bridgeRepaired)
         {
             if (!Finite(x) || !Finite(z) || x < MinX || x > MaxX || z < MinZ || z > MaxZ)
+            {
                 return false;
+            }
             // The river spans the entire map. The repaired deck is the only crossing.
-            if (z >= RiverSouth && z <= RiverNorth
-                && (!bridgeRepaired || Math.Abs(x - BridgeX) > BridgeHalfWidth)) return false;
+            if (z >= RiverSouth && z <= RiverNorth && (!bridgeRepaired || Math.Abs(x - BridgeX) > BridgeHalfWidth))
+            {
+                return false;
+            }
             foreach (BuildingDefinition building in Buildings)
-                if (building.Blocks(x, z)) return false;
+                if (building.Blocks(x, z))
+                {
+                    return false;
+                }
             // Solid cliff and sealed mine: the repaired bridge does not unlock the entrance.
-            if (Math.Abs(x - MineX) < MineHalfWidth && z > MineFront && z < MineBack) return false;
+            if (Math.Abs(x - MineX) < MineHalfWidth && z > MineFront && z < MineBack)
+            {
+                return false;
+            }
             return true;
         }
 
         // The deep western forest is opened by clearing the fallen-timber trail.
         public static bool IsWalkable(float x, float z, SaveData state)
         {
-            if (x < -32f && z < RiverSouth && !state.forestTrailCleared) return false;
+            if (x < -32f && z < RiverSouth && !state.forestTrailCleared)
+            {
+                return false;
+            }
             return IsWalkable(x, z, state.bridgeRepaired);
         }
 
