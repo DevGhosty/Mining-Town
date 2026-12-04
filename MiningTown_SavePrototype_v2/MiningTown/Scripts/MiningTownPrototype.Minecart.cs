@@ -9,8 +9,8 @@ namespace MiningTown
 
         private static readonly string[] CartNames = { "Left cart", "Middle cart", "Right cart" };
         private static readonly string[] MinecartCues = { "CartReveal", "WheelTick", "PrizeWin", "PrizeEmpty" };
-        private static readonly Color MineGold = new Color(0.97f, 0.74f, 0.37f);
-        private static readonly Color MineTeal = new Color(0.43f, 0.84f, 0.72f);
+        private static readonly Color MineGold = Amber;
+        private static readonly Color MineTeal = new Color32(130, 197, 188, 255);
         private readonly int[] cartPrizes = new int[3];
         private readonly AudioClip[] minecartClips = new AudioClip[MinecartCues.Length];
 
@@ -155,9 +155,8 @@ namespace MiningTown
                 mineChoiceStyle = new GUIStyle(buttonStyle) { fontSize = 18 };
             }
 
-            Panel(new Rect(0, 0, 1280, 720), new Color(0.025f, 0.04f, 0.045f, 0.97f));
-            Panel(new Rect(132, 48, 1016, 624), new Color(0.10f, 0.15f, 0.16f));
-            Panel(new Rect(132, 48, 1016, 4), MineGold);
+            ScreenShade(0.88f);
+            FramedPanel(new Rect(132, 48, 1016, 624), PanelInk);
             GUI.Label(new Rect(168, 72, 780, 28), "OLD MINE  /  RETIRED MINER", smallStyle);
             GUI.Label(new Rect(168, 106, 600, 42), "LUCKY MINECART", titleStyle);
             GUI.Label(new Rect(168, 150, 940, 30),
@@ -184,7 +183,7 @@ namespace MiningTown
             for (int i = 0; i < CartNames.Length; i++)
             {
                 float x = 168 + i * 319;
-                Panel(new Rect(x, 280, 306, 292), new Color(0.07f, 0.11f, 0.12f));
+                FramedPanel(new Rect(x, 280, 306, 292), Charcoal);
                 DrawCoveredCart(x + 153, 385);
                 if (Button(new Rect(x + 24, 490, 258, 55), CartNames[i], mineChoiceStyle))
                     RevealCart(i);
@@ -221,7 +220,7 @@ namespace MiningTown
             GUI.Label(new Rect(168, 201, 940, 40), status, headingStyle);
             DrawMinecartWheel(new Rect(193, 252, 336, 336), pointerAngle);
 
-            Panel(new Rect(565, 260, 545, 177), new Color(0.06f, 0.10f, 0.11f));
+            FramedPanel(new Rect(565, 260, 545, 177), Charcoal);
             GUI.Label(new Rect(587, 277, 501, 27), "CURRENT PRIZE", smallStyle);
             GUI.Label(new Rect(580, 301, 515, 83), MinecartPoints(revealedPrize), mineScoreStyle);
             GUI.Label(new Rect(587, 396, 505, 30),
@@ -231,7 +230,7 @@ namespace MiningTown
             {
                 if (Button(new Rect(565, 452, 262, 54), "Bank points", mineChoiceStyle))
                     FinishMinecartRound(revealedPrize);
-                else if (Button(new Rect(839, 452, 271, 54), $"Spin for {MinecartPoints(revealedPrize * 2)}", mineChoiceStyle))
+                else if (Button(new Rect(839, 452, 271, 54), $"Spin for {MinecartPoints(revealedPrize * 2)}", primaryButtonStyle))
                     StartWheelSpin();
             }
             GUI.Label(new Rect(565, 529, 545, 55), "A bust loses this round’s prize. Bank it to lock in your score.", textStyle);
@@ -318,7 +317,7 @@ namespace MiningTown
         private void DrawMinecartScore(BigInteger score)
         {
             float reveal = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - revealedAt) / 0.28f);
-            Panel(new Rect(168, 265, 944, 132), new Color(0.06f, 0.10f, 0.11f));
+            FramedPanel(new Rect(168, 265, 944, 132), Charcoal);
             Color barColor = new Color(0.55f, 0.46f, 0.38f);
             if (score > 0) barColor = MineTeal;
             Panel(new Rect(168, 393, 944 * reveal, 4), barColor);

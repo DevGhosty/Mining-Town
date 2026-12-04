@@ -12,6 +12,7 @@ namespace MiningTown
         public SaveData State { get; private set; }
         public string Status { get; private set; }
         public bool HasUnsavedChanges { get; private set; }
+        public bool HasLocalSave { get; private set; }
         public string SavePath { get { return repository.FilePath; } }
         public string ExportPath { get; private set; }
         public event Action StateChanged;
@@ -23,9 +24,8 @@ namespace MiningTown
             repository = new SaveRepository(Path.Combine(folder, "save.json"), new UnitySaveJsonCodec());
             ExportPath = Path.Combine(folder, "Exports", "MiningTownExport.json");
             State = SaveData.NewGame();
-            Status = File.Exists(SavePath) || File.Exists(repository.BackupPath)
-                ? "A save exists. Press M, then Load to continue."
-                : "Walk up to a gold wood bundle and press E to gather it.";
+            HasLocalSave = File.Exists(SavePath) || File.Exists(repository.BackupPath);
+            Status = "Walk up to a wood bundle and press E to gather it.";
             Debug.Log("Mining Town save file: " + SavePath);
         }
 
@@ -141,6 +141,7 @@ namespace MiningTown
             try
             {
                 repository.Save(State);
+                HasLocalSave = true;
                 HasUnsavedChanges = false;
                 Status = "Game saved.";
             }
@@ -190,7 +191,7 @@ namespace MiningTown
         {
             State = SaveData.NewGame();
             HasUnsavedChanges = true;
-            Status = "Fresh session. Your saved file is unchanged until you click Save.";
+            Status = "Walk up to a wood bundle and press E to gather it.";
             Notify();
         }
 

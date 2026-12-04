@@ -133,7 +133,7 @@ namespace MiningTown
         private void DrawArcadeDialogue()
         {
             ArcadeDialogue.Page page = ArcadeDialogue.Get(arcadeDialogueNode);
-            DrawNpcDialoguePanel("MINING TOWN ARCADE", "Eli, retired miner", page.Line);
+            DrawNpcDialoguePanel("MINING TOWN ARCADE", "Eli, retired miner", page.Line, arcadeMiner);
 
             for (int i = 0; i < page.Choices.Length; i++)
             {
@@ -146,13 +146,28 @@ namespace MiningTown
             }
         }
 
-        private void DrawNpcDialoguePanel(string title, string speaker, string line)
+        private void DrawNpcDialoguePanel(string title, string speaker, string line, Transform actor)
         {
-            Panel(new Rect(0, 0, 1280, 720), new Color(0, 0, 0, 0.35f));
-            Panel(new Rect(230, 410, 820, 245), new Color(0.07f, 0.13f, 0.15f, 0.98f));
-            GUI.Label(new Rect(262, 432, 760, 42), title, titleStyle);
-            GUI.Label(new Rect(262, 477, 760, 27), speaker, headingStyle);
-            GUI.Label(new Rect(262, 510, 740, 65), line, textStyle);
+            ScreenShade(0.31f);
+            FramedPanel(new Rect(230, 410, 820, 245), PanelInk);
+            FramedPanel(new Rect(254, 437, 112, 128), Charcoal);
+            SpriteRenderer renderer = actor.GetComponent<SpriteRenderer>();
+            if (renderer != null && renderer.sprite != null)
+            {
+                Sprite portrait = renderer.sprite;
+                Rect pixels = portrait.rect;
+                Texture2D texture = portrait.texture;
+                Rect uv = new Rect(pixels.x / texture.width, pixels.y / texture.height,
+                    pixels.width / texture.width, pixels.height / texture.height);
+                Color previous = GUI.color;
+                GUI.color = renderer.color;
+                GUI.DrawTextureWithTexCoords(new Rect(260, 452, 100, 100), texture, uv);
+                GUI.color = previous;
+            }
+
+            GUI.Label(new Rect(388, 433, 633, 38), title, titleStyle);
+            GUI.Label(new Rect(390, 478, 630, 27), speaker, headingStyle);
+            GUI.Label(new Rect(390, 513, 620, 69), line, textStyle);
         }
     }
 }

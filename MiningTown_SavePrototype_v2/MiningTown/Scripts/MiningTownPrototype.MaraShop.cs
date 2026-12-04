@@ -118,7 +118,7 @@ namespace MiningTown
                 if (saves.State.beansPlanted) line = ValleyDialogue.MaraPlanted;
                 else if (saves.State.beanSeedsPurchased) line = ValleyDialogue.MaraSold;
                 if (maraStoryOpen) line = MaraDialogue.CounterStory;
-                DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", line);
+                DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", line, maraOutside);
                 if (!saves.State.beanSeedsPurchased && !maraStoryOpen)
                     DrawTownAction(262, "Buy bean seeds", TownAction.BuySeeds);
                 string storyLabel = "Ask about the shop";
@@ -133,17 +133,17 @@ namespace MiningTown
             string prompt = "Walk up to the counter to talk to Mara. Esc exits the shop.";
             if (NearShopSpot(ShopDoorPosition)) prompt = "[E] Leave shop";
             else if (NearShopSpot(ShopCounterPosition)) prompt = "[E] Talk to Mara";
-            Panel(new Rect(20, 624, 1240, 76), new Color(0.07f, 0.13f, 0.15f, 0.96f));
+            FramedPanel(new Rect(24, 620, 1232, 76), PanelInk);
             GUI.Label(new Rect(38, 636, 1000, 40), prompt, headingStyle);
             if ((NearShopSpot(ShopDoorPosition) || NearShopSpot(ShopCounterPosition)) &&
-                Button(new Rect(1094, 635, 144, 38), "Interact [E]"))
+                Button(new Rect(1094, 635, 144, 38), "Interact [E]", primaryButtonStyle))
                 InteractInsideMaraShop();
         }
 
         private void DrawMaraOutsideDialogue()
         {
             int cost = WorldLayout.FindBuilding(ShopBuildingId).WoodCost;
-            DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", string.Format(MaraDialogue.Closed, cost, saves.State.wood));
+            DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", string.Format(MaraDialogue.Closed, cost, saves.State.wood), maraOutside);
             GUI.enabled = saves.State.wood >= cost;
             bool repair = Button(new Rect(262, 592, 242, 42), "Repair shop");
             GUI.enabled = true;

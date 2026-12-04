@@ -34,7 +34,7 @@ namespace MiningTown
                 if (repaired) line = LenaDialogue.Repaired;
             }
 
-            DrawNpcDialoguePanel("MAIN STREET", "Lena, caretaker", line);
+            DrawNpcDialoguePanel("MAIN STREET", "Lena, caretaker", line, lena);
             if (lenaDialoguePage == LenaDialogue.Page.Greeting)
             {
                 if (Button(new Rect(262, 592, 242, 42), LenaDialogue.AskAboutRepairs))
