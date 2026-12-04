@@ -30,7 +30,7 @@ namespace MiningTown
         }
 
         private static readonly Page Greeting = new Page(
-            "I kept a few carts after the mine closed. Fancy a round of Lucky Minecart?",
+            "I’m Eli. I kept a few carts after the mine closed. Finish a round of Lucky Minecart and I’ll share my electrical supply map.",
             new Choice("Play Lucky Minecart", Action.Play),
             new Choice("How does it work?", Action.Rules),
             new Choice("Maybe later", Action.Leave));
@@ -42,7 +42,7 @@ namespace MiningTown
             new Choice("Maybe later", Action.Leave));
 
         private static readonly Page WelcomeBack = new Page(
-            "Back for another round?",
+            "My supply map is yours. Check the northern caches after reopening the Railway Depot. Up for another round?",
             new Choice("Back to Lucky Minecart", Action.Play),
             new Choice("See you later", Action.Leave));
 

@@ -1,0 +1,123 @@
+using UnityEngine;
+
+namespace MiningTown
+{
+    public sealed partial class MiningTownPrototype
+    {
+        private Transform nora, inez;
+        private GameObject beanVines;
+        private bool showWorkOrder;
+
+        private void BuildExpansionResidents()
+        {
+            nora = PlaceTownNpc("Nora, gardener", new Vector3(13.3f, 0.05f, -30f), new Color(0.72f, 0.90f, 0.46f));
+            BuildingDefinition station = WorldLayout.FindBuilding("station");
+            inez = PlaceTownNpc("Inez, electrician", new Vector3(station.DoorX + 2.9f, 0.05f, station.DoorZ - 0.9f),
+                new Color(0.75f, 0.67f, 0.96f));
+
+            Transform plot = Group("Community bean row").transform;
+            plot.position = new Vector3(12.5f, 0, -33);
+            Material soil = Colored(new Color(0.30f, 0.22f, 0.16f));
+            Shape("Prepared soil", PrimitiveType.Cube, new Vector3(0, 0.06f, 0), new Vector3(2.1f, 0.1f, 4), soil, plot);
+            beanVines = Group("Planted bean vines", plot);
+            for (int i = 0; i < 4; i++)
+            {
+                float z = -1.45f + i * 0.94f;
+                Shape("Bean pole", PrimitiveType.Cube, new Vector3(0, 0.5f, z), new Vector3(0.09f, 1, 0.09f), timber, plot);
+                Shape("Bean leaves", PrimitiveType.Sphere, new Vector3(0.1f, 0.51f, z),
+                    new Vector3(0.63f, 0.24f, 0.35f), foliage, beanVines.transform);
+            }
+        }
+
+        private void ConsiderExpansionResidents(ref Target target, ref float best)
+        {
+            PickValleyTarget(ref target, ref best, nora.position.x, nora.position.z, "nora", "", "[E] Talk to Nora, the gardener");
+            PickValleyTarget(ref target, ref best, inez.position.x, inez.position.z, "inez", "", "[E] Talk to Inez, the electrician");
+        }
+
+        private void TalkToExpansionResident(bool talkingToNora)
+        {
+            showWorkOrder = false;
+            npcInteractionState = NpcInteractionState.TalkingToInez;
+            if (talkingToNora) npcInteractionState = NpcInteractionState.TalkingToNora;
+        }
+
+        private void DrawExpansionResident(bool talkingToNora)
+        {
+            if (talkingToNora) DrawNoraDialogue();
+            else DrawInezDialogue();
+
+            if (Button(new Rect(776, 592, 242, 42), "See you later [Esc]"))
+                npcInteractionState = NpcInteractionState.Idle;
+        }
+
+        private void DrawNoraDialogue()
+        {
+            SaveData state = saves.State;
+            string line = ValleyDialogue.NoraGreeting;
+            if (state.electedMayor) line = ValleyDialogue.NoraElected;
+            else if (state.beansPlanted) line = ValleyDialogue.NoraPlanted;
+            else if (state.gardenPromised && state.beanSeedsPurchased) line = ValleyDialogue.NoraReady;
+            else if (state.gardenPromised) line = ValleyDialogue.NoraWaiting;
+
+            DrawNpcDialoguePanel("SOUTH GARDEN", "Nora, gardener and town clerk", line);
+            if (!state.gardenPromised)
+                DrawTownAction(262, "I’ll get the seeds", TownAction.AcceptGarden);
+            else if (state.beanSeedsPurchased && !state.beansPlanted)
+                DrawTownAction(262, "Plant the beans", TownAction.PlantSeeds);
+            if (state.powerRestored && !state.electedMayor)
+                DrawTownAction(519, "Stand for mayor", TownAction.HoldVote);
+        }
+
+        private void DrawInezDialogue()
+        {
+            SaveData state = saves.State;
+            string line = ValleyDialogue.InezGreeting;
+            if (state.powerRestored) line = ValleyDialogue.InezDone;
+            else if (showWorkOrder)
+            {
+                if (ExpansionRules.CanRestorePower(state, out line))
+                    line = "Everything is ready. We can close the switch.";
+            }
+
+            DrawNpcDialoguePanel("NORTH POWER STATION", "Inez, electrician", line);
+            if (state.powerRestored) return;
+            DrawTownAction(262, "Restore power", TownAction.RestorePower);
+            if (Button(new Rect(519, 592, 242, 42), "Check the work order"))
+                showWorkOrder = true;
+        }
+
+        private void DrawTownAction(float x, string label, TownAction action)
+        {
+            GUI.enabled = TownNpcRules.CanChoose(action, saves.State, out _);
+            if (Button(new Rect(x, 592, 242, 42), label))
+            {
+                if (action == TownAction.RestorePower) saves.RestorePower();
+                else saves.ChangeTown(action);
+            }
+            GUI.enabled = true;
+        }
+
+        private void DrawExpansionResidentPin(Rect map, Transform resident, string name)
+        {
+            Vector2 point = MiniPoint(map, resident.position.x, resident.position.z);
+            Panel(new Rect(point.x - 3, point.y - 3, 6, 6), new Color(0.91f, 0.66f, 0.91f));
+            GUI.Label(new Rect(point.x + 7, point.y - 10, 54, 23), name, smallStyle);
+        }
+
+        private void DrawGardenNotes()
+        {
+            SaveData state = saves.State;
+            string garden = "Talk to Nora in the south garden.";
+            if (state.beansPlanted) garden = "The community bean row is planted.";
+            else if (state.beanSeedsPurchased) garden = "Bring the seed packet to Nora.";
+            else if (state.gardenPromised) garden = "Buy beans at Mara’s counter.";
+
+            Panel(new Rect(32, 72, 314, 152), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            GUI.Label(new Rect(49, 88, 280, 28), "South garden", headingStyle);
+            GUI.Label(new Rect(49, 123, 280, 65), garden, textStyle);
+            if (state.powerRestored && !state.electedMayor)
+                GUI.Label(new Rect(49, 183, 280, 32), "Town vote: " + TownNpcRules.ElectionHonor + " Honor", smallStyle);
+        }
+    }
+}

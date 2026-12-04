@@ -7,7 +7,7 @@ namespace MiningTown
         private enum NpcInteractionState
         {
             Idle, TalkingToMiner, TalkingToBridgeKeeper, PlayingArcade,
-            TalkingToMaraOutside, InMaraShop, TalkingToMaraInside, TalkingToLena, TalkingToRowan
+            TalkingToMaraOutside, InMaraShop, TalkingToMaraInside, TalkingToLena, TalkingToRowan, TalkingToNora, TalkingToInez
         }
 
         private NpcInteractionState npcInteractionState;
@@ -19,7 +19,7 @@ namespace MiningTown
         private void PlaceArcadeMiner()
         {
             var position = new Vector3(WorldLayout.MineX - 1.5f, 0.05f, WorldLayout.MineDoorZ + 0.3f);
-            arcadeMiner = PlaceTownNpc("Retired miner", position, new Color(0.95f, 0.77f, 0.59f));
+            arcadeMiner = PlaceTownNpc("Eli, retired miner", position, new Color(0.95f, 0.77f, 0.59f));
         }
 
         private Transform PlaceTownNpc(string name, Vector3 position, Color tint)
@@ -82,7 +82,7 @@ namespace MiningTown
         private void DrawArcadeDialogue()
         {
             ArcadeDialogue.Page page = ArcadeDialogue.Get(arcadeDialogueNode);
-            DrawNpcDialoguePanel("MINING TOWN ARCADE", "Retired miner", page.Line);
+            DrawNpcDialoguePanel("MINING TOWN ARCADE", "Eli, retired miner", page.Line);
 
             for (int i = 0; i < page.Choices.Length; i++)
             {

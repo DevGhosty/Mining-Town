@@ -107,8 +107,13 @@ namespace MiningTown
         {
             if (npcInteractionState == NpcInteractionState.TalkingToMaraInside)
             {
-                DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", MaraDialogue.Open);
-                if (Button(new Rect(262, 592, 242, 42), "See you later [Esc]"))
+                string line = string.Format(ValleyDialogue.MaraSeeds, TownNpcRules.SeedPrice);
+                if (saves.State.beansPlanted) line = ValleyDialogue.MaraPlanted;
+                else if (saves.State.beanSeedsPurchased) line = ValleyDialogue.MaraSold;
+                DrawNpcDialoguePanel("MARA'S SHOP", "Mara, shopkeeper", line);
+                if (!saves.State.beanSeedsPurchased)
+                    DrawTownAction(262, "Buy bean seeds", TownAction.BuySeeds);
+                if (Button(new Rect(519, 592, 242, 42), "See you later [Esc]"))
                     npcInteractionState = NpcInteractionState.InMaraShop;
                 return;
             }

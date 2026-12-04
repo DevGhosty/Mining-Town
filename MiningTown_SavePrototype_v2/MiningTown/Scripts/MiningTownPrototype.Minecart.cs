@@ -34,9 +34,6 @@ namespace MiningTown
         private string roundResult;
         private float revealedAt;
 
-        private bool MinecartDemoComplete => minecartSession == saves.State && roundsPlayed > 0 &&
-            saves.State.bridgeRepaired && saves.State.repairedBuildingIds.Contains("miner");
-
         private void OpenMinecart()
         {
             if (minecartSession != saves.State)
@@ -82,6 +79,7 @@ namespace MiningTown
         {
             roundScore = score;
             roundsPlayed++;
+            saves.RecordMinecartRound();
             bestScore = BigInteger.Max(bestScore, score);
             roundResult = score.IsZero ? "The wheel landed on BUST" : "Prize banked";
             revealedAt = Time.unscaledTime;
@@ -291,8 +289,8 @@ namespace MiningTown
                 StartMinecartRound();
             if (Button(new Rect(680, 506, 432, 55), "Return to miner", mineChoiceStyle))
                 ReturnToArcadeMiner();
-            if (MinecartDemoComplete)
-                GUI.Label(new Rect(168, 610, 940, 32), "Demo complete. You can keep playing Lucky Minecart.", smallStyle);
+            if (saves.State.minecartRounds > 0)
+                GUI.Label(new Rect(168, 610, 940, 32), "Eli’s supply map is unlocked. Keep playing or look for the marked crates.", smallStyle);
         }
 
         private void DrawMinecartScore(BigInteger score)

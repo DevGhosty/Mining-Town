@@ -7,13 +7,13 @@ namespace MiningTown
     public static class GameRules
     {
         public const string GameId = "mining-town-save-prototype";
-        public const int SaveVersion = 2;
+        public const int SaveVersion = 5;
         public const int WoodPerNode = 2;
         public const int HouseHonorReward = 20;
         public const int BridgeWoodCost = 12;
         public const int BridgeHonorReward = 20;
         public const int RuinsSurveyHonorReward = 10;
-        public const int RepairableHouseCount = 4;
+        public const int RepairableHouseCount = 9;
         public const string MineMessage = "The old mine is boarded up. The repaired crossing gives the town a way back here when it is ready.";
 
         public static bool TryCollect(SaveData state, int nodeId, out string message)
@@ -24,6 +24,9 @@ namespace MiningTown
             { message = "This bundle has already been collected."; return false; }
             if (!state.bridgeRepaired && WorldLayout.Resources[nodeId].Z > WorldLayout.RiverNorth)
             { message = "Repair the bridge to reach these supplies."; return false; }
+            ResourcePoint point = WorldLayout.Resources[nodeId];
+            if (point.X < -32f && point.Z < WorldLayout.RiverSouth && !state.forestTrailCleared)
+            { message = "Clear the forest trail to reach these supplies."; return false; }
             state.collectedWoodIds.Add(nodeId);
             state.wood += WoodPerNode;
             message = "+2 wood.";
@@ -38,6 +41,7 @@ namespace MiningTown
             { message = "These ruins cannot be repaired yet."; return false; }
             if (state.repairedBuildingIds.Contains(id))
             { message = building.Name + " is already repaired."; return false; }
+            if (!ExpansionRules.CanRepair(state, id, out message)) return false;
             if (state.wood < building.WoodCost)
             { message = "You need " + building.WoodCost + " wood to repair " + building.Name + "."; return false; }
             state.wood -= building.WoodCost;
@@ -68,8 +72,8 @@ namespace MiningTown
             dx = Math.Max(-0.3f, Math.Min(0.3f, dx));
             dz = Math.Max(-0.3f, Math.Min(0.3f, dz));
             float x = state.playerX, z = state.playerZ;
-            if (WorldLayout.IsWalkable(x + dx, z, state.bridgeRepaired)) x += dx;
-            if (WorldLayout.IsWalkable(x, z + dz, state.bridgeRepaired)) z += dz;
+            if (WorldLayout.IsWalkable(x + dx, z, state)) x += dx;
+            if (WorldLayout.IsWalkable(x, z + dz, state)) z += dz;
             bool moved = x != state.playerX || z != state.playerZ;
             state.playerX = x; state.playerY = 1f; state.playerZ = z;
             return moved;
@@ -104,23 +108,57 @@ namespace MiningTown
                     { error = "Invalid or repeated building repair."; return false; }
                     spent += building.WoodCost;
                 }
+                if (data.forestTrailCleared) spent += ExpansionRules.TrailCost;
+                if (data.powerRestored) spent += ExpansionRules.PowerCost;
+                if (data.beanSeedsPurchased) spent += TownNpcRules.SeedPrice;
                 int expectedHonor = repairs.Count * HouseHonorReward + (data.bridgeRepaired ? BridgeHonorReward : 0);
+                expectedHonor += ExpansionRules.ExtraHonor(data);
+                if (data.beansPlanted) expectedHonor += TownNpcRules.GardenHonor;
                 if (data.ruinsSurvey == RuinsSurveyProgress.Reported)
                     expectedHonor += RuinsSurveyHonorReward;
                 if (data.wood < 0 || data.wood != nodes.Count * WoodPerNode - spent || data.honor != expectedHonor
                     || data.houseRepaired != repairs.Contains("miner"))
                     error = "Resources, Honor and repairs do not match.";
                 else if (!WorldLayout.Finite(data.playerY) || Math.Abs(data.playerY - 1f) > 0.01f
-                    || !WorldLayout.IsWalkable(data.playerX, data.playerZ, data.bridgeRepaired)
+                    || !WorldLayout.IsWalkable(data.playerX, data.playerZ, data)
                     || (!data.bridgeRepaired && data.playerZ >= WorldLayout.RiverSouth))
                     error = "The saved player position is not accessible.";
             }
-            return error == null;
+            if (error != null) return false;
+            if (!ExpansionRules.Validate(data, out error)) return false;
+            return TownNpcRules.Validate(data, out error);
         }
 
         public static SaveData UpgradeIfNeeded(SaveData input)
         {
-            if (input == null || input.version != 1) return input;
+            if (input == null || input.version < 1 || input.version >= SaveVersion) return input;
+            SaveData upgraded;
+            if (input.version == 1)
+                upgraded = UpgradeFirstSave(input);
+            else
+                upgraded = input.Copy();
+
+            if (input.version <= 2)
+            {
+                upgraded.recoveredSupplyIds = new List<string>();
+                upgraded.inspectedLandmarkIds = new List<string>();
+            }
+            // The expansion branch had Mara in the southern store. Carry a repaired
+            // storefront over to her current shop and refund the difference in cost.
+            if ((input.version == 3 || input.version == 4) && upgraded.repairedBuildingIds != null
+                && upgraded.repairedBuildingIds.Contains("store") && !upgraded.repairedBuildingIds.Contains("workshop"))
+            {
+                int index = upgraded.repairedBuildingIds.IndexOf("store");
+                upgraded.repairedBuildingIds[index] = "workshop";
+                upgraded.wood += WorldLayout.FindBuilding("store").WoodCost - WorldLayout.FindBuilding("workshop").WoodCost;
+            }
+            upgraded.version = SaveVersion;
+            if (!Validate(upgraded, out string error)) throw new InvalidDataException(error);
+            return upgraded;
+        }
+
+        private static SaveData UpgradeFirstSave(SaveData input)
+        {
             // Validate the old schema before adding new fields. Old files stay untouched.
             if (input.gameId != GameId || input.collectedWoodIds == null)
                 throw new InvalidDataException("Invalid v1 save.");
@@ -133,12 +171,9 @@ namespace MiningTown
                 || input.playerX < -9 || input.playerX > 9 || input.playerZ < -6 || input.playerZ > 6)
                 throw new InvalidDataException("Invalid v1 progress.");
             SaveData upgraded = input.Copy();
-            upgraded.version = SaveVersion;
             upgraded.repairedBuildingIds = new List<string>();
             if (upgraded.houseRepaired) upgraded.repairedBuildingIds.Add("miner");
             upgraded.bridgeRepaired = false;
-            string error;
-            if (!Validate(upgraded, out error)) throw new InvalidDataException(error);
             return upgraded;
         }
     }

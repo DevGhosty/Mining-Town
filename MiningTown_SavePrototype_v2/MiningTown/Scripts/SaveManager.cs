@@ -89,6 +89,40 @@ namespace MiningTown
             Status = string.Format(RowanDialogue.Reward, GameRules.RuinsSurveyHonorReward);
         }
 
+        public void ClearForestTrail()
+        { string message; bool changed = ExpansionRules.TryClearTrail(State, out message); FinishAction(changed, message); }
+
+        public void RecoverSupply(string id)
+        { string message; bool changed = ExpansionRules.TryRecover(State, id, out message); FinishAction(changed, message); }
+
+        public void InspectLandmark(string id)
+        { string message; bool changed = ExpansionRules.TryInspect(State, id, out message); FinishAction(changed, message); }
+
+        public void RestorePower()
+        { string message; bool changed = ExpansionRules.TryRestorePower(State, out message); FinishAction(changed, message); }
+
+        public bool ChangeTown(TownAction action)
+        {
+            string message;
+            bool changed = TownNpcRules.TryChangeTown(action, State, out message);
+            FinishAction(changed, message);
+            return changed;
+        }
+
+        private void FinishAction(bool changed, string message)
+        { if (changed) { HasUnsavedChanges = true; Notify(); } Status = message; }
+
+        public void RecordMinecartRound()
+        {
+            if (!State.bridgeRepaired || State.minecartRounds == int.MaxValue) return;
+            State.minecartRounds++;
+            HasUnsavedChanges = true;
+            if (State.minecartRounds == 1)
+                Status = "Eli shared his supply map. Find the three electrical parts north of the river.";
+        }
+
+        public void ShowMessage(string message) { Status = message; }
+
         public void SaveLocal()
         {
             try
