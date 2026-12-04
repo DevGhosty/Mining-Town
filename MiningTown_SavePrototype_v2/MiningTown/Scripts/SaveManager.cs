@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Globalization;
 using UnityEngine;
+using BigInteger = System.Numerics.BigInteger;
 
 namespace MiningTown
 {
@@ -112,13 +114,24 @@ namespace MiningTown
         private void FinishAction(bool changed, string message)
         { if (changed) { HasUnsavedChanges = true; Notify(); } Status = message; }
 
-        public void RecordMinecartRound()
+        public void RecordMinecartRound(BigInteger bankedScore, int doubleStreak)
         {
-            if (!State.bridgeRepaired || State.minecartRounds == int.MaxValue) return;
-            State.minecartRounds++;
+            if (!State.bridgeRepaired) return;
+            bool firstRound = State.minecartRounds == 0;
+            if (State.minecartRounds < int.MaxValue) State.minecartRounds++;
+            GameRules.TryReadBankedScore(State, out BigInteger previousBest);
+            if (bankedScore > previousBest)
+                State.minecartBestBanked = bankedScore.ToString(CultureInfo.InvariantCulture);
+            State.minecartBestDoubleStreak = Math.Max(State.minecartBestDoubleStreak, doubleStreak);
             HasUnsavedChanges = true;
-            if (State.minecartRounds == 1)
+            if (firstRound)
                 Status = "Eli shared his supply map. Find the three electrical parts north of the river.";
+        }
+
+        public void RecordActivePlay(float seconds)
+        {
+            State.activePlaySeconds += seconds;
+            HasUnsavedChanges = true;
         }
 
         public void ShowMessage(string message) { Status = message; }

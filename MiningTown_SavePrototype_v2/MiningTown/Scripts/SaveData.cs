@@ -24,6 +24,9 @@ namespace MiningTown
         public List<string> inspectedLandmarkIds;
         public bool forestTrailCleared, powerRestored;
         public int minecartRounds;
+        public string minecartBestBanked;
+        public int minecartBestDoubleStreak;
+        public float activePlaySeconds;
         public bool gardenPromised, beanSeedsPurchased, beansPlanted, electedMayor;
 
         public static SaveData NewGame()
@@ -60,6 +63,9 @@ namespace MiningTown
                 forestTrailCleared = forestTrailCleared,
                 powerRestored = powerRestored,
                 minecartRounds = minecartRounds,
+                minecartBestBanked = minecartBestBanked,
+                minecartBestDoubleStreak = minecartBestDoubleStreak,
+                activePlaySeconds = activePlaySeconds,
                 gardenPromised = gardenPromised,
                 beanSeedsPurchased = beanSeedsPurchased,
                 beansPlanted = beansPlanted,
