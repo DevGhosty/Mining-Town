@@ -25,7 +25,7 @@ namespace MiningTown
                 case RuinsSurveyProgress.Reported: line = RowanDialogue.Reported; break;
             }
 
-            DrawNpcDialoguePanel("ABANDONED RUINS", "Rowan, surveyor", line);
+            DrawNpcDialoguePanel("ABANDONED RUINS", "Rowan, surveyor", line, rowan);
             if (progress == RuinsSurveyProgress.NotStarted)
             {
                 if (Button(new Rect(262, 592, 242, 42), RowanDialogue.Accept))

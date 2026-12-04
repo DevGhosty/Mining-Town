@@ -28,7 +28,7 @@ namespace MiningTown
                 line = string.Format(BridgeKeeperDialogue.Broken, GameRules.BridgeWoodCost, saves.State.wood);
             if (calWoodTipsOpen) line = BridgeKeeperDialogue.WoodTips;
 
-            DrawNpcDialoguePanel("THE RIVER CROSSING", "Cal, bridge keeper", line);
+            DrawNpcDialoguePanel("THE RIVER CROSSING", "Cal, bridge keeper", line, bridgeKeeper);
             if (!repaired && !calWoodTipsOpen)
             {
                 GUI.enabled = saves.State.wood >= GameRules.BridgeWoodCost;

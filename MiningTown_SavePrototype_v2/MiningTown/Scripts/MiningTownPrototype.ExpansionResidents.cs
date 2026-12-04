@@ -63,7 +63,7 @@ namespace MiningTown
             if (residentDetailsOpen)
                 line = string.Format(ValleyDialogue.NoraVote, TownNpcRules.ElectionHonor);
 
-            DrawNpcDialoguePanel("SOUTH GARDEN", "Nora, gardener and town clerk", line);
+            DrawNpcDialoguePanel("SOUTH GARDEN", "Nora, gardener and town clerk", line, nora);
             if (residentDetailsOpen)
             {
                 if (Button(new Rect(519, 592, 242, 42), "Back")) residentDetailsOpen = false;
@@ -94,7 +94,7 @@ namespace MiningTown
                     line = "Everything is ready. We can close the switch.";
             }
 
-            DrawNpcDialoguePanel("NORTH POWER STATION", "Inez, electrician", line);
+            DrawNpcDialoguePanel("NORTH POWER STATION", "Inez, electrician", line, inez);
             if (!state.powerRestored)
             {
                 DrawTownAction(262, "Restore power", TownAction.RestorePower);
@@ -118,13 +118,6 @@ namespace MiningTown
             GUI.enabled = true;
         }
 
-        private void DrawExpansionResidentPin(Rect map, Transform resident, string name)
-        {
-            Vector2 point = MiniPoint(map, resident.position.x, resident.position.z);
-            Panel(new Rect(point.x - 3, point.y - 3, 6, 6), new Color(0.91f, 0.66f, 0.91f));
-            GUI.Label(new Rect(point.x + 7, point.y - 10, 54, 23), name, smallStyle);
-        }
-
         private void DrawGardenNotes()
         {
             SaveData state = saves.State;
@@ -133,10 +126,10 @@ namespace MiningTown
             else if (state.beanSeedsPurchased) garden = "Bring the seed packet to Nora.";
             else if (state.gardenPromised) garden = "Buy beans at Mara’s counter.";
 
-            Panel(new Rect(915, 320, 340, 141), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            FramedPanel(new Rect(915, 320, 340, 141), PanelInk);
             GUI.Label(new Rect(933, 333, 303, 28), "South garden", headingStyle);
             GUI.Label(new Rect(933, 367, 303, 55), garden, textStyle);
-            string vote = "Town vote opens once power is restored.";
+            string vote = "Vote opens when power is on.";
             if (state.electedMayor) vote = "You were elected mayor.";
             else if (state.powerRestored) vote = "Town vote: " + state.honor + " / " + TownNpcRules.ElectionHonor + " Honor";
             GUI.Label(new Rect(933, 425, 303, 26), vote, smallStyle);
@@ -145,7 +138,7 @@ namespace MiningTown
         private void DrawRestorationChecklist()
         {
             SaveData state = saves.State;
-            Panel(new Rect(25, 47, 340, 590), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            FramedPanel(new Rect(25, 47, 340, 590), PanelInk);
             GUI.Label(new Rect(43, 60, 303, 30), "Restore the valley", headingStyle);
             float y = 100;
             DrawChecklistItem(ref y, "Clear the western trail", state.forestTrailCleared);
@@ -166,14 +159,19 @@ namespace MiningTown
         private void DrawChecklistItem(ref float y, string label, bool complete)
         {
             string mark = "[  ] ";
-            if (complete) mark = "[x] ";
-            GUI.Label(new Rect(43, y, 303, 26), mark + label, textStyle);
+            GUIStyle style = dimStyle;
+            if (complete)
+            {
+                mark = "[x] ";
+                style = restoredStyle;
+            }
+            GUI.Label(new Rect(43, y, 303, 26), mark + label, style);
             y += 27;
         }
 
         private void DrawResidentDirectory()
         {
-            Panel(new Rect(915, 47, 340, 255), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            FramedPanel(new Rect(915, 47, 340, 255), PanelInk);
             GUI.Label(new Rect(933, 60, 303, 30), "Townspeople", headingStyle);
             string mara = "Mara · Workshop House entrance";
             if (MaraShopRepaired) mara = "Mara · Inside Workshop House";
@@ -181,7 +179,7 @@ namespace MiningTown
             GUI.Label(new Rect(933, 100, 303, 180),
                 "Cal · South bridge approach\nEli · Arcade by the old mine\n" + mara + remainingResidents, textStyle);
 
-            Panel(new Rect(915, 480, 340, 107), new Color(0.07f, 0.13f, 0.15f, 0.97f));
+            FramedPanel(new Rect(915, 480, 340, 107), PanelInk);
             GUI.Label(new Rect(933, 493, 303, 28), "Exploration", headingStyle);
             float minutes = Mathf.Floor(saves.State.activePlaySeconds / 60);
             int seconds = (int)(saves.State.activePlaySeconds % 60);

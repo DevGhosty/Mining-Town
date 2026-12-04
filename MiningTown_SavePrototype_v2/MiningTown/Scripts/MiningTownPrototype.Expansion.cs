@@ -287,32 +287,5 @@ namespace MiningTown
             if (nora != null) WorldLabel(nora.position + Vector3.up * 2.6f, "Nora · Gardener");
             if (inez != null) WorldLabel(inez.position + Vector3.up * 2.6f, "Inez · Electrician");
         }
-
-        private void DrawValleyMapSites(Rect map, bool expanded)
-        {
-            foreach (ValleySite site in ExpansionRules.Supplies)
-            {
-                if (ExpansionRules.Has(saves.State, site.Id)) continue;
-                Vector2 p = MiniPoint(map, site.X, site.Z);
-                Panel(new Rect(p.x - 3, p.y - 3, 6, 6), new Color(0.35f, 0.80f, 0.95f));
-            }
-            if (expanded)
-            {
-                foreach (ValleySite site in ExpansionRules.Landmarks)
-                {
-                    if (saves.State.inspectedLandmarkIds.Contains(site.Id)) continue;
-                    Vector2 p = MiniPoint(map, site.X, site.Z);
-                    Panel(new Rect(p.x - 2, p.y - 2, 4, 4), Color.white);
-                }
-                string[] labels = { "Forest", "Main St.", "Gardens", "Rail yard", "North ridge" };
-                float[] xs = { -49, -7, 8, 32, -8 }, zs = { -19, -5, -37, 7, 63 };
-                for (int i = 0; i < labels.Length; i++)
-                {
-                    Vector2 p = MiniPoint(map, xs[i], zs[i]);
-                    GUI.Label(new Rect(p.x - 22, p.y - 12, 95, 25), labels[i], smallStyle);
-                }
-            }
-        }
-
     }
 }
