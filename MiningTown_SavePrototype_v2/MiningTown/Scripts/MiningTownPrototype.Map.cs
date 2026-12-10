@@ -4,7 +4,7 @@ namespace MiningTown
 {
     public sealed partial class MiningTownPrototype
     {
-        private enum MapIcon { Player, Goal, Wood, Cache, DamagedHouse, RestoredHouse, Resident, Arcade, Memory, Locked }
+        private enum MapIcon { Player, Goal, Wood, Cache, DamagedHouse, RestoredHouse, Resident, Arcade, Memory, Locked, Tree }
         private const int MapIconSize = 9;
         private static readonly Color MapOutline = new Color32(32, 32, 35, 255);
         private static readonly Color MapRoad = new Color32(151, 133, 97, 255);
@@ -24,7 +24,8 @@ namespace MiningTown
             new[] { "...###...", "..#DDD#..", "..#DWD#..", "...###...", "..#WWW#..", ".#WWWWW#.", ".#WWWWW#.", "..#####..", "........." },
             new[] { ".........", ".##......", "#TD#####.", ".#DTDDD##", ".#TTTTT#.", "..#####..", "..#S.S#..", "...#.#...", ".#######." },
             new[] { "..#####..", "..#WWWW#.", "..#WWDW#.", "..#WDWW#.", "..#WWDW#.", "..#WDWW#.", "..#WWW##.", "..#####..", "........." },
-            new[] { "...###...", "..#SSS#..", "..#S.S#..", ".#######.", ".#DTTTD#.", ".#DT#TD#.", ".#DTTTD#.", ".#######.", "........." }
+            new[] { "...###...", "..#SSS#..", "..#S.S#..", ".#######.", ".#DTTTD#.", ".#DT#TD#.", ".#DTTTD#.", ".#######.", "........." },
+            new[] { "....#....", "...#F#...", "..#FGF#..", "...#F#...", "..#FGF#..", ".#FFGFF#.", "..#####..", "...#T#...", "...###..." }
         };
 
         private Texture2D mapIconAtlas;
@@ -62,6 +63,7 @@ namespace MiningTown
                 case 'S': return MapStone;
                 case 'B': return MapSupply;
                 case 'G': return MapGoal;
+                case 'F': return FadedGreen;
                 default: return Color.clear;
             }
         }
@@ -83,7 +85,8 @@ namespace MiningTown
         {
             FramedPanel(box, PanelInk);
             var goal = CurrentValleyObjective();
-            bool showGoal = !ExpansionRules.Complete(saves.State) || !saves.State.electedMayor;
+            bool showGoal = !ExpansionRules.Complete(saves.State)
+                || (!saves.State.electedMayor && saves.State.honor >= TownNpcRules.ElectionHonor);
             float top = 36;
             float footer = 32;
             if (expanded)
@@ -202,8 +205,12 @@ namespace MiningTown
 
         private void DrawMapWood(Rect map, bool expanded, ref MapHover hover)
         {
-            foreach (int id in RemainingWood())
+            for (int id = 0; id < bundles.Count; id++)
             {
+                if (!bundles[id].activeSelf)
+                {
+                    continue;
+                }
                 ResourcePoint wood = WorldLayout.Resources[id];
                 Vector2 point = MiniPoint(map, wood.X, wood.Z);
                 if (expanded)
@@ -224,7 +231,7 @@ namespace MiningTown
                 Vector2 point = MiniPoint(map, house.X, house.Z);
                 MapIcon icon = MapIcon.DamagedHouse;
                 string name = house.Name;
-                if (house.Id == ShopBuildingId)
+                if (house.Id == "store")
                 {
                     name = "Mara’s shop";
                 }
@@ -293,27 +300,41 @@ namespace MiningTown
                 }
                 DrawMapMarker(MapIcon.Memory, MiniPoint(map, site.X, site.Z), 15, site.Name, true, ref hover);
             }
-            Vector2 mine = MiniPoint(map, WorldLayout.MineX, WorldLayout.MineDoorZ + 4);
-            DrawMapMarker(MapIcon.Locked, mine, 18, "Sealed mine", true, ref hover);
+            for (int i = 0; i < TownEconomy.TimberTrees.Length; i++)
+            {
+                if (saves.State.felledTreeIds.Contains(i))
+                {
+                    continue;
+                }
+                ResourcePoint tree = TownEconomy.TimberTrees[i];
+                DrawMapMarker(MapIcon.Tree, MiniPoint(map, tree.X, tree.Z), 15, "Marked timber tree", true, ref hover);
+            }
+
             if (!saves.State.bridgeRepaired)
             {
                 float crossing = (WorldLayout.RiverNorth + WorldLayout.RiverSouth) / 2f;
                 DrawMapMarker(MapIcon.Locked, MiniPoint(map, WorldLayout.BridgeX, crossing), 15,
-                    "Broken bridge. Talk to Cal.", true, ref hover);
+                    "Broken bridge", true, ref hover);
             }
-            DrawMapActor(map, arcadeMiner, MapIcon.Arcade, "Eli’s Lucky Minecart", ref hover);
-            DrawMapActor(map, bridgeKeeper, MapIcon.Resident, "Cal, bridge keeper", ref hover);
-            DrawMapActor(map, maraOutside, MapIcon.Resident, "Mara, shopkeeper", ref hover);
-            DrawMapActor(map, lena, MapIcon.Resident, "Lena, caretaker", ref hover);
-            DrawMapActor(map, rowan, MapIcon.Resident, "Rowan, surveyor", ref hover);
-            DrawMapActor(map, nora, MapIcon.Resident, "Nora, gardener", ref hover);
-            DrawMapActor(map, inez, MapIcon.Resident, "Inez, electrician", ref hover);
-        }
 
-        private void DrawMapActor(Rect map, Transform actor, MapIcon icon, string name, ref MapHover hover)
-        {
-            Vector2 point = MiniPoint(map, actor.position.x, actor.position.z);
-            DrawMapMarker(icon, point, 16, name, true, ref hover);
+            foreach (TownspersonProfile person in TownDialogue.People)
+            {
+                Vector3 spot = OutdoorSpot(person.Id);
+                MapIcon icon = MapIcon.Resident;
+                string label = person.Name + ", " + person.Role;
+                if (person.Id == Townsperson.Mara && MaraIsInside)
+                {
+                    spot = BesideDoor("store", 0, 0);
+                    label = "Mara, inside the General Store";
+                }
+                if (person.Id == Townsperson.Eli)
+                {
+                    spot = new Vector3(WorldLayout.MineX, 0, WorldLayout.MineDoorZ);
+                    icon = MapIcon.Arcade;
+                    label = "Eli’s Lucky Minecart";
+                }
+                DrawMapMarker(icon, MiniPoint(map, spot.x, spot.z), 16, label, true, ref hover);
+            }
         }
 
         private void DrawMapMarker(MapIcon icon, Vector2 point, float size, string label, bool expanded, ref MapHover hover)
@@ -354,7 +375,8 @@ namespace MiningTown
             DrawMapKeyEntry(MapIcon.Resident, "Resident", x + 241, y, 104);
             DrawMapKeyEntry(MapIcon.Arcade, "Arcade", x + 362, y, 110);
             DrawMapKeyEntry(MapIcon.Locked, "Closed", x, y + 22, 110);
-            GUI.Label(new Rect(x + 127, y + 22, 290, 22), "Point at a marker for its name.", smallStyle);
+            DrawMapKeyEntry(MapIcon.Tree, "Timber", x + 127, y + 22, 100);
+            GUI.Label(new Rect(x + 241, y + 22, 237, 22), "Hover for names", smallStyle);
         }
 
         private void DrawMapKeyEntry(MapIcon icon, string label, float x, float y, float width)
@@ -375,6 +397,116 @@ namespace MiningTown
             }
             FramedPanel(new Rect(x, y, width, 28), PanelInk);
             GUI.Label(new Rect(x + 10, y + 2, width - 20, 25), text, smallStyle);
+        }
+
+        private void DrawExpandedMap()
+        {
+            ScreenShade(0.65f);
+            DrawTownMap(new Rect(385, 47, 510, 590), true);
+            DrawGardenNotes();
+            DrawRestorationChecklist();
+            DrawResidentDirectory();
+            if (Button(new Rect(535, 653, 210, 42), "Close map [N]"))
+            {
+                mapOpen = false;
+            }
+        }
+
+        private Vector2 MiniPoint(Rect map, float x, float z)
+        {
+            return new Vector2(map.x + (x - WorldLayout.MinX) / (WorldLayout.MaxX - WorldLayout.MinX) * map.width,
+                map.yMax - (z - WorldLayout.MinZ) / (WorldLayout.MaxZ - WorldLayout.MinZ) * map.height);
+        }
+
+        private void DrawGardenNotes()
+        {
+            SaveData state = saves.State;
+            string garden = "Talk to Nora by the old miner’s house.";
+            if (state.beansPlanted)
+            {
+                garden = "The community bean row is planted.";
+            }
+            else if (state.beanSeedsPurchased)
+            {
+                garden = "Bring the seed packet to Nora.";
+            }
+            else if (state.gardenPromised)
+            {
+                garden = "Buy beans at Mara’s counter.";
+            }
+
+            FramedPanel(new Rect(915, 320, 340, 141), PanelInk);
+            GUI.Label(new Rect(933, 333, 303, 28), "South garden", headingStyle);
+            GUI.Label(new Rect(933, 367, 303, 55), garden, textStyle);
+            string vote = "Town vote: " + state.honor + " / " + TownNpcRules.ElectionHonor + " Honor";
+            if (state.electedMayor)
+            {
+                vote = "You were elected mayor.";
+            }
+            GUI.Label(new Rect(933, 425, 303, 26), vote, smallStyle);
+        }
+
+        private void DrawRestorationChecklist()
+        {
+            SaveData state = saves.State;
+            FramedPanel(new Rect(25, 47, 340, 590), PanelInk);
+            GUI.Label(new Rect(43, 60, 303, 30), "Restore the valley", headingStyle);
+            float y = 100;
+            DrawChecklistItem(ref y, "Clear the western trail", state.forestTrailCleared);
+            DrawChecklistItem(ref y, "Recover the forester’s tools", ExpansionRules.Has(state, "tools"));
+            DrawChecklistItem(ref y, "Repair the river bridge", state.bridgeRepaired);
+            DrawChecklistItem(ref y, "Get Eli’s supply map", state.minecartRounds > 0);
+            int parts = ExpansionRules.Parts(state);
+            DrawChecklistItem(ref y, "Find electrical parts (" + parts + "/3)", parts == 3);
+            DrawChecklistItem(ref y, "Restore town power", state.powerRestored);
+            GUI.Label(new Rect(43, y + 11, 303, 26), "Buildings repaired: " + state.repairedBuildingIds.Count
+                + "/" + GameRules.RepairableHouseCount, headingStyle);
+            y += 46;
+            foreach (BuildingDefinition building in WorldLayout.Buildings)
+                if (building.CanRepair)
+                {
+                    DrawChecklistItem(ref y, building.Name, ExpansionRules.Repaired(state, building.Id));
+                }
+        }
+
+        private void DrawChecklistItem(ref float y, string label, bool complete)
+        {
+            string mark = "[  ] ";
+            GUIStyle style = dimStyle;
+            if (complete)
+            {
+                mark = "[x] ";
+                style = restoredStyle;
+            }
+            GUI.Label(new Rect(43, y, 303, 26), mark + label, style);
+            y += 27;
+        }
+
+        private void DrawResidentDirectory()
+        {
+            FramedPanel(new Rect(915, 47, 340, 255), PanelInk);
+            GUI.Label(new Rect(933, 60, 303, 30), "Townspeople", headingStyle);
+            string mara = "Mara · General Store entrance";
+            if (MaraIsInside)
+            {
+                mara = "Mara · Inside the General Store";
+            }
+            string nora = "Nora · Old Miner’s House";
+            if (saves.State.gardenPromised)
+            {
+                nora = "Nora · South garden";
+            }
+            GUI.Label(new Rect(933, 100, 303, 180),
+                "Cal · South bridge approach\nEli · Inside the old mine\n" + mara + "\n" + nora
+                + "\nInez · North Power Station", textStyle);
+
+            FramedPanel(new Rect(915, 480, 340, 107), PanelInk);
+            GUI.Label(new Rect(933, 493, 303, 28), "Exploration", headingStyle);
+            float minutes = Mathf.Floor(saves.State.activePlaySeconds / 60);
+            int seconds = (int)(saves.State.activePlaySeconds % 60);
+            GUI.Label(new Rect(933, 527, 303, 47),
+                "Town memories: " + saves.State.inspectedLandmarkIds.Count + "/3\nActive play: "
+                + minutes.ToString("0") + ":" + seconds.ToString("00"), smallStyle);
         }
     }
 }

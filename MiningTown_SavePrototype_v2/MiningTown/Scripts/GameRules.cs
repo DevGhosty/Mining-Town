@@ -1,41 +1,51 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Globalization;
-using System.Numerics;
 
 namespace MiningTown
 {
     public static class GameRules
     {
         public const string GameId = "mining-town-save-prototype";
-        public const int SaveVersion = 5;
+        public const int SaveVersion = 6;
         public const int WoodPerNode = 2;
         public const int HouseHonorReward = 20;
         public const int BridgeWoodCost = 12;
         public const int BridgeHonorReward = 20;
-        public const int RuinsSurveyHonorReward = 10;
         public const int RepairableHouseCount = 9;
-        public const string MineMessage = "The old mine is boarded up. The repaired crossing gives the town a way back here when it is ready.";
+        public const string MineMessage = "Repair the river bridge to reach the mine landing.";
 
         public static bool TryCollect(SaveData state, int nodeId, out string message)
         {
+            long now = TownEconomy.Now;
             if (nodeId < 0 || nodeId >= WorldLayout.Resources.Length)
-            { message = "Unknown wood bundle."; return false; }
-            if (state.collectedWoodIds.Contains(nodeId))
-            { message = "This bundle has already been collected."; return false; }
+            { message = "Unknown branch pile."; return false; }
+            if (!TownEconomy.BranchAvailable(state, nodeId, now))
+            { message = "These branches have already been collected."; return false; }
             if (!state.bridgeRepaired && WorldLayout.Resources[nodeId].Z > WorldLayout.RiverNorth)
             { message = "Repair the bridge to reach these supplies."; return false; }
-            ResourcePoint point = WorldLayout.Resources[nodeId];
-            if (point.X < -32f && point.Z < WorldLayout.RiverSouth && !state.forestTrailCleared)
-            { message = "Clear the forest trail to reach these supplies."; return false; }
-            state.collectedWoodIds.Add(nodeId);
+            if (!state.forestTrailCleared && WorldLayout.Resources[nodeId].X < -32f
+                && WorldLayout.Resources[nodeId].Z < WorldLayout.RiverSouth)
+            { message = "Clear the western forest trail to reach these supplies."; return false; }
+            int patch = Array.IndexOf(TownEconomy.WindfallIds, nodeId);
+            if (state.collectedWoodIds.Contains(nodeId))
+            {
+                state.extraBranchPickups++;
+            }
+            else
+            {
+                state.collectedWoodIds.Add(nodeId);
+            }
+            if (patch >= 0)
+            {
+                state.windfallReadyAt[patch] = now + TownEconomy.BranchReturnSeconds;
+            }
             state.wood += WoodPerNode;
-            message = "+2 wood.";
+            message = "Picked up fallen branches. +2 wood.";
             return true;
         }
 
-        public static bool TryRepairBuilding(SaveData state, string id, out string message)
+        public static bool CanRepairBuilding(SaveData state, string id, out string message)
         {
             BuildingDefinition building = WorldLayout.FindBuilding(id);
             if (building == null) { message = "Unknown building."; return false; }
@@ -49,6 +59,16 @@ namespace MiningTown
             }
             if (state.wood < building.WoodCost)
             { message = "You need " + building.WoodCost + " wood to repair " + building.Name + "."; return false; }
+            return true;
+        }
+
+        public static bool TryRepairBuilding(SaveData state, string id, out string message)
+        {
+            if (!CanRepairBuilding(state, id, out message))
+            {
+                return false;
+            }
+            BuildingDefinition building = WorldLayout.FindBuilding(id);
             state.wood -= building.WoodCost;
             state.honor += HouseHonorReward;
             state.repairedBuildingIds.Add(id);
@@ -57,12 +77,22 @@ namespace MiningTown
             return true;
         }
 
-        public static bool TryRepairBridge(SaveData state, out string message)
+        public static bool CanRepairBridge(SaveData state, out string message)
         {
             if (state.bridgeRepaired)
-            { message = "The bridge is open. The mine beyond it is still sealed."; return false; }
+            { message = "The bridge is open. Eli is in the mine landing across the river."; return false; }
             if (state.wood < BridgeWoodCost)
             { message = "You need 12 wood to repair the bridge."; return false; }
+            message = "";
+            return true;
+        }
+
+        public static bool TryRepairBridge(SaveData state, out string message)
+        {
+            if (!CanRepairBridge(state, out message))
+            {
+                return false;
+            }
             state.wood -= BridgeWoodCost;
             state.honor += BridgeHonorReward;
             state.bridgeRepaired = true;
@@ -76,21 +106,40 @@ namespace MiningTown
             {
                 return false;
             }
-            // Bound each step so callers cannot skip across a collision barrier.
             dx = Math.Max(-0.3f, Math.Min(0.3f, dx));
             dz = Math.Max(-0.3f, Math.Min(0.3f, dz));
             float x = state.playerX, z = state.playerZ;
-            if (WorldLayout.IsWalkable(x + dx, z, state))
+            if (WorldLayout.IsWalkable(x + dx, z, state) && !HitsTimber(x, z, x + dx, z, state))
             {
                 x += dx;
             }
-            if (WorldLayout.IsWalkable(x, z + dz, state))
+            if (WorldLayout.IsWalkable(x, z + dz, state) && !HitsTimber(x, z, x, z + dz, state))
             {
                 z += dz;
             }
             bool moved = x != state.playerX || z != state.playerZ;
             state.playerX = x; state.playerY = 1f; state.playerZ = z;
             return moved;
+        }
+
+        private static bool HitsTimber(float fromX, float fromZ, float toX, float toZ, SaveData s)
+        {
+            for (int i = 0; i < TownEconomy.TimberTrees.Length; i++)
+            {
+                ResourcePoint tree = TownEconomy.TimberTrees[i];
+                float x = toX - tree.X, z = toZ - tree.Z;
+                float distance = x * x + z * z;
+                if (distance >= .30f || s.felledTreeIds.Contains(i))
+                {
+                    continue;
+                }
+                float oldX = fromX - tree.X, oldZ = fromZ - tree.Z;
+                if (distance < oldX * oldX + oldZ * oldZ)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public static bool Validate(SaveData data, out string error)
@@ -107,10 +156,6 @@ namespace MiningTown
             else if (data.version != SaveVersion)
             {
                 error = "Unsupported save version: " + data.version + ".";
-            }
-            else if (!Enum.IsDefined(typeof(RuinsSurveyProgress), data.ruinsSurvey))
-            {
-                error = "Unknown ruins survey progress.";
             }
             else if (data.collectedWoodIds == null || data.repairedBuildingIds == null)
             {
@@ -135,7 +180,7 @@ namespace MiningTown
                 }
 
                 var repairs = new HashSet<string>();
-                int spent = data.bridgeRepaired ? BridgeWoodCost : 0;
+                long spent = data.bridgeRepaired ? BridgeWoodCost : 0;
                 foreach (string id in data.repairedBuildingIds)
                 {
                     BuildingDefinition building = WorldLayout.FindBuilding(id);
@@ -148,34 +193,22 @@ namespace MiningTown
                     spent += building.WoodCost;
                 }
 
-                if (data.forestTrailCleared)
+                spent += (data.forestTrailCleared ? ExpansionRules.TrailCost : 0) + (data.powerRestored ? ExpansionRules.PowerCost : 0);
+                if (!TownEconomy.Validate(data, out error))
                 {
-                    spent += ExpansionRules.TrailCost;
+                    return false;
                 }
 
-                if (data.powerRestored)
+                spent += (long)data.paidCartRounds * TownEconomy.EntryWood;
+                if (data.legacySeedTrade)
                 {
-                    spent += ExpansionRules.PowerCost;
+                    spent += 2;
                 }
 
-                if (data.beanSeedsPurchased)
-                {
-                    spent += TownNpcRules.SeedPrice;
-                }
-
-                int expectedHonor = repairs.Count * HouseHonorReward + (data.bridgeRepaired ? BridgeHonorReward : 0);
-                expectedHonor += ExpansionRules.ExtraHonor(data);
-                if (data.beansPlanted)
-                {
-                    expectedHonor += TownNpcRules.GardenHonor;
-                }
-
-                if (data.ruinsSurvey == RuinsSurveyProgress.Reported)
-                {
-                    expectedHonor += RuinsSurveyHonorReward;
-                }
-
-                if (data.wood < 0 || data.wood != nodes.Count * WoodPerNode - spent || data.honor != expectedHonor || data.houseRepaired != repairs.Contains("miner"))
+                long gathered = ((long)nodes.Count + data.extraBranchPickups) * WoodPerNode + data.felledTreeIds.Count * TownEconomy.TimberYield;
+                int gardenHonor = data.beansPlanted ? TownNpcRules.GardenHonor : 0;
+                int expectedHonor = (data.ruinsSurvey == 3 ? 10 : 0) + gardenHonor + ExpansionRules.ExtraHonor(data) + repairs.Count * HouseHonorReward + (data.bridgeRepaired ? BridgeHonorReward : 0);
+                if (data.wood < 0 || data.wood != gathered - spent || data.honor != expectedHonor || data.houseRepaired != repairs.Contains("miner") || data.ruinsSurvey < 0 || data.ruinsSurvey > 3)
                 {
                     error = "Resources, Honor and repairs do not match.";
                 }
@@ -184,75 +217,71 @@ namespace MiningTown
                     error = "The saved player position is not accessible.";
                 }
             }
-            if (error != null)
+            if (error == null && !ExpansionRules.Validate(data, out error))
             {
                 return false;
             }
-            if (!TryReadBankedScore(data, out BigInteger score) || data.minecartBestDoubleStreak < 0
-                || (data.minecartRounds == 0 && (score > 0 || data.minecartBestDoubleStreak > 0))
-                || !WorldLayout.Finite(data.activePlaySeconds) || data.activePlaySeconds < 0)
-            {
-                error = "Invalid arcade records or active play time.";
-                return false;
-            }
-            if (!ExpansionRules.Validate(data, out error))
+            if (error == null && !TownNpcRules.Validate(data, out error))
             {
                 return false;
             }
-            return TownNpcRules.Validate(data, out error);
-        }
-
-        public static bool TryReadBankedScore(SaveData data, out BigInteger score)
-        {
-            score = BigInteger.Zero;
-            if (string.IsNullOrEmpty(data.minecartBestBanked))
-            {
-                return true;
-            }
-            return BigInteger.TryParse(data.minecartBestBanked, NumberStyles.None, CultureInfo.InvariantCulture, out score);
+            return error == null;
         }
 
         public static SaveData UpgradeIfNeeded(SaveData input)
         {
-            if (input == null || input.version < 1 || input.version >= SaveVersion)
+            if (input == null)
+            {
+                return null;
+            }
+            if (input.version == 4 || input.version == 5)
+            {
+                SaveData current = input.Copy();
+                current.version = SaveVersion;
+                current.felledTreeIds = new List<int>();
+                current.windfallReadyAt = new long[TownEconomy.WindfallIds.Length];
+                current.extraBranchPickups = current.cartDoubles = current.paidCartRounds = 0;
+                current.ownsAxe = false;
+                current.coins = current.minecartHeld = "0";
+                current.legacyCartRounds = current.minecartRounds;
+                current.legacyMayor = current.electedMayor;
+                current.legacySeedTrade = current.beanSeedsPurchased;
+                current.legacyWorkshopStore = input.version == 5 && current.repairedBuildingIds != null
+                    && current.repairedBuildingIds.Contains("workshop");
+                if (input.version == 4)
+                {
+                    current.ruinsSurvey = 0;
+                    current.minecartBestBanked = current.minecartBestScore.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    current.minecartBestDoubleStreak = current.minecartBestStreak;
+                }
+                else if (string.IsNullOrEmpty(current.minecartBestBanked))
+                {
+                    current.minecartBestBanked = "0";
+                }
+                return current;
+            }
+            if (input.version == 3)
+            {
+                SaveData v4 = input.Copy();
+                v4.version = 4;
+                v4.gardenPromised = v4.beanSeedsPurchased = v4.beansPlanted = v4.electedMayor = false;
+                return UpgradeIfNeeded(v4);
+            }
+            if (input.version == 2)
+            {
+                SaveData v3 = input.Copy();
+                v3.version = 3;
+                v3.recoveredSupplyIds = new List<string>();
+                v3.inspectedLandmarkIds = new List<string>();
+                v3.forestTrailCleared = false; v3.powerRestored = false;
+                v3.minecartRounds = v3.minecartBestScore = v3.minecartBestStreak = 0;
+                v3.activePlaySeconds = 0;
+                return UpgradeIfNeeded(v3);
+            }
+            if (input.version != 1)
             {
                 return input;
             }
-            SaveData upgraded;
-            if (input.version == 1)
-            {
-                upgraded = UpgradeFirstSave(input);
-            }
-            else
-            {
-                upgraded = input.Copy();
-            }
-
-            if (input.version <= 2)
-            {
-                upgraded.recoveredSupplyIds = new List<string>();
-                upgraded.inspectedLandmarkIds = new List<string>();
-            }
-            // The expansion branch had Mara in the southern store. Carry a repaired
-            // storefront over to her current shop and refund the difference in cost.
-            if ((input.version == 3 || input.version == 4) && upgraded.repairedBuildingIds != null
-                && upgraded.repairedBuildingIds.Contains("store") && !upgraded.repairedBuildingIds.Contains("workshop"))
-            {
-                int index = upgraded.repairedBuildingIds.IndexOf("store");
-                upgraded.repairedBuildingIds[index] = "workshop";
-                upgraded.wood += WorldLayout.FindBuilding("store").WoodCost - WorldLayout.FindBuilding("workshop").WoodCost;
-            }
-            upgraded.version = SaveVersion;
-            if (!Validate(upgraded, out string error))
-            {
-                throw new InvalidDataException(error);
-            }
-            return upgraded;
-        }
-
-        private static SaveData UpgradeFirstSave(SaveData input)
-        {
-            // Validate the old schema before adding new fields. Old files stay untouched.
             if (input.gameId != GameId || input.collectedWoodIds == null)
             {
                 throw new InvalidDataException("Invalid v1 save.");
@@ -269,13 +298,14 @@ namespace MiningTown
                 throw new InvalidDataException("Invalid v1 progress.");
             }
             SaveData upgraded = input.Copy();
+            upgraded.version = 2;
             upgraded.repairedBuildingIds = new List<string>();
             if (upgraded.houseRepaired)
             {
                 upgraded.repairedBuildingIds.Add("miner");
             }
             upgraded.bridgeRepaired = false;
-            return upgraded;
+            return UpgradeIfNeeded(upgraded);
         }
     }
 }

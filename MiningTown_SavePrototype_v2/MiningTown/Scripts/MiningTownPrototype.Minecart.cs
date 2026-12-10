@@ -1,105 +1,139 @@
 using UnityEngine;
-using BigInteger = System.Numerics.BigInteger;
 
 namespace MiningTown
 {
     public sealed partial class MiningTownPrototype
     {
         private enum MinecartPhase { PickCart, TakeOrDouble, Spinning, Result }
-
         private static readonly string[] CartNames = { "Left cart", "Middle cart", "Right cart" };
         private static readonly string[] MinecartCues = { "CartReveal", "WheelTick", "PrizeWin", "PrizeEmpty" };
-        private static readonly Color MineGold = Amber;
+        private static readonly Color MineGold = new Color32(244, 192, 105, 255);
         private static readonly Color MineTeal = new Color32(130, 197, 188, 255);
         private readonly int[] cartPrizes = new int[3];
         private readonly AudioClip[] minecartClips = new AudioClip[MinecartCues.Length];
-
         private const float WheelSpinSeconds = 1.6f;
-        private const float WheelHoldSeconds = 0.4f;
+        private const float WheelHoldSeconds = .4f;
         private const int WheelSize = 96;
-
-        private AudioSource mineMusic;
         private Texture2D wheelTexture;
-        private int wheelChance;
-        private int spinRoll, lastWheelNotch;
-        private float spinStartedAt, wheelAngle, wheelLandingAngle;
+        private int wheelChance, spinRoll, lastWheelNotch;
+        private float spinStartedAt, wheelAngle, wheelLandingAngle, revealedAt;
         private bool minecartClipsLoaded;
         private GUIStyle mineScoreStyle, mineChoiceStyle;
-        private SaveData minecartSession;
         private MinecartPhase minecartPhase;
-        private BigInteger revealedPrize, roundScore, bestScore;
-        private int doubleStreak, bestStreak;
-        private bool MinecartSpinning => minecartPhase == MinecartPhase.Spinning;
-        private int MinecartWinChance => 80 - 10 * Mathf.Min(doubleStreak, 7);
-        private string roundResult;
-        private float revealedAt;
+        private string bankedThisRound;
+        private bool minecartOpen => conversation.Mode == NpcMode.PlayingMinecart;
+        private bool MinecartSpinning => minecartOpen && minecartPhase == MinecartPhase.Spinning;
+        private int MinecartWinChance => TownEconomy.DoubleChance(saves.State.cartDoubles);
 
         private void OpenMinecart()
         {
-            if (minecartSession != saves.State)
-            {
-                minecartSession = saves.State;
-                bestStreak = minecartSession.minecartBestDoubleStreak;
-                GameRules.TryReadBankedScore(minecartSession, out bestScore);
-                StartMinecartRound();
-            }
-            else if (minecartPhase == MinecartPhase.Result)
-            {
-                StartMinecartRound();
-            }
-
             if (!minecartClipsLoaded)
             {
                 for (int i = 0; i < minecartClips.Length; i++)
                     minecartClips[i] = Resources.Load<AudioClip>("MiningTownAudio/" + MinecartCues[i]);
                 minecartClipsLoaded = true;
             }
+            if (saves.State.minecartHeld == "0")
+            {
+                DealCarts();
+            }
+            else
+            {
+                minecartPhase = MinecartPhase.TakeOrDouble;
+            }
         }
 
-        private void StartMinecartRound()
+        private void DealCarts()
         {
-            for (int i = 0; i < cartPrizes.Length; i++)
-                cartPrizes[i] = i + 1;
+            for (int i = 0; i < cartPrizes.Length; i++) cartPrizes[i] = i + 1;
             for (int i = cartPrizes.Length - 1; i > 0; i--)
             {
                 int j = Random.Range(0, i + 1);
-                (cartPrizes[i], cartPrizes[j]) = (cartPrizes[j], cartPrizes[i]);
+                int swap = cartPrizes[j];
+                cartPrizes[j] = cartPrizes[i];
+                cartPrizes[i] = swap;
             }
-            doubleStreak = 0;
             minecartPhase = MinecartPhase.PickCart;
         }
 
         private void RevealCart(int index)
         {
-            revealedPrize = cartPrizes[index];
-            revealedAt = Time.unscaledTime;
+            if (minecartPhase != MinecartPhase.PickCart || !saves.PickCart(cartPrizes[index]))
+            {
+                return;
+            }
+            recentActionAt = revealedAt = Time.unscaledTime;
             minecartPhase = MinecartPhase.TakeOrDouble;
             PlayMinecartCue(0);
         }
 
-        private void FinishMinecartRound(BigInteger score)
+        private void BankCart()
         {
-            roundScore = score;
-            saves.RecordMinecartRound(score, bestStreak);
-            bestScore = BigInteger.Max(bestScore, score);
-            revealedAt = Time.unscaledTime;
-            minecartPhase = MinecartPhase.Result;
-            if (score.IsZero)
+            if (minecartPhase != MinecartPhase.TakeOrDouble)
             {
-                roundResult = "The wheel landed on BUST";
-                PlayMinecartCue(3);
+                return;
             }
-            else
+            string prize = saves.State.minecartHeld;
+            if (saves.BankCart())
             {
-                roundResult = "Prize banked";
-                PlayMinecartCue(2);
+                ShowCartResult(prize);
+            }
+        }
+
+        private void ShowCartResult(string coins)
+        {
+            bankedThisRound = coins;
+            recentActionAt = revealedAt = Time.unscaledTime;
+            minecartPhase = MinecartPhase.Result;
+            PlayMinecartCue(coins == "0" ? 3 : 2);
+        }
+
+        private void PlayMinecartCue(int index) { PlayGameplayEffect(minecartClips[index]); }
+
+        private void UseWheelKeys(int choice)
+        {
+            if (choice < 0)
+            {
+                return;
+            }
+            if (minecartPhase == MinecartPhase.PickCart && choice < 3)
+            {
+                RevealCart(choice);
+            }
+            else if (minecartPhase == MinecartPhase.TakeOrDouble)
+            {
+                if (choice == 0)
+                {
+                    BankCart();
+                }
+
+                if (choice == 1)
+                {
+                    StartWheelSpin();
+                }
+            }
+            else if (minecartPhase == MinecartPhase.Result)
+            {
+                if (choice == 0)
+                {
+                    DealCarts();
+                }
+
+                if (choice == 1)
+                {
+                    BackFromNpc();
+                }
             }
         }
 
         private void StartWheelSpin()
         {
+            if (minecartPhase != MinecartPhase.TakeOrDouble)
+            {
+                return;
+            }
+            recentActionAt = Time.unscaledTime;
             spinRoll = Random.Range(0, 10000);
-            // A roll sets both the outcome and the pointer position on the matching wedge.
             wheelLandingAngle = 3f * 360f + (spinRoll + 0.5f) * 0.036f;
             wheelAngle = 18f;
             lastWheelNotch = -1;
@@ -124,88 +158,78 @@ namespace MiningTown
                 return;
             }
 
-            if (spinRoll >= MinecartWinChance * 100)
+            if (!saves.ResolveSpin(spinRoll)) { OpenMinecart(); return; }
+            if (saves.State.minecartHeld == "0")
             {
-                FinishMinecartRound(BigInteger.Zero);
-                return;
+                ShowCartResult("0");
             }
-
-            revealedPrize *= 2;
-            doubleStreak++;
-            bestStreak = Mathf.Max(bestStreak, doubleStreak);
-            revealedAt = Time.unscaledTime;
-            minecartPhase = MinecartPhase.TakeOrDouble;
-            PlayMinecartCue(2);
-        }
-
-        private static string MinecartPoints(BigInteger points)
-        {
-            string digits = points.ToString();
-            if (digits.Length <= 10)
+            else
             {
-                return digits;
+                PlayMinecartCue(2);
+                recentActionAt = revealedAt = Time.unscaledTime;
+                minecartPhase = MinecartPhase.TakeOrDouble;
             }
-            return digits.Substring(0, 1) + "." + digits.Substring(1, 2) + "e" + (digits.Length - 1);
-        }
-
-        private void PlayMinecartCue(int index)
-        {
-            PlayGameplayEffect(minecartClips[index]);
         }
 
         private void DrawMinecart()
         {
             if (mineScoreStyle == null)
             {
-                mineScoreStyle = LabelStyle(58, true);
+                mineScoreStyle = LabelStyle(52, true);
                 mineScoreStyle.alignment = TextAnchor.MiddleCenter;
                 mineScoreStyle.normal.textColor = MineGold;
                 mineChoiceStyle = new GUIStyle(buttonStyle) { fontSize = 18 };
             }
-
-            ScreenShade(0.88f);
+            ScreenShade(.88f);
             FramedPanel(new Rect(132, 48, 1016, 624), PanelInk);
-            GUI.Label(new Rect(168, 72, 780, 28), "OLD MINE  /  RETIRED MINER", smallStyle);
-            GUI.Label(new Rect(168, 106, 600, 42), "LUCKY MINECART", titleStyle);
-            GUI.Label(new Rect(168, 150, 940, 30),
-                $"Rounds {saves.State.minecartRounds}     Best banked {MinecartPoints(bestScore)}     Double streak {doubleStreak}     Best streak {bestStreak}", textStyle);
-
+            GUI.Label(new Rect(168, 72, 710, 28), "OLD MINE   /   ELI'S LANDING", smallStyle);
+            GUI.Label(new Rect(168, 106, 660, 40), "Lucky Minecart", titleStyle);
+            SaveData s = saves.State;
+            GUI.Label(new Rect(168, 155, 940, 30), $"Wallet  {TownEconomy.Display(s.coins)} coins     Wood  {s.wood}     Rounds  {s.minecartRounds}     Best banked  {TownEconomy.Display(s.minecartBestBanked)}     Best streak  {s.minecartBestDoubleStreak}", textStyle);
             switch (minecartPhase)
             {
                 case MinecartPhase.PickCart: DrawCartChoices(); break;
-                case MinecartPhase.TakeOrDouble:
-                case MinecartPhase.Spinning: DrawWheelChoice(); break;
                 case MinecartPhase.Result: DrawMinecartResult(); break;
+                default: DrawWheelChoice(); break;
             }
-
             GUI.enabled = !MinecartSpinning;
-            bool back = Button(new Rect(934, 69, 178, 36), "Back to miner [Esc]");
+            bool back = Button(new Rect(932, 68, 182, 38), "Back to Eli [Esc]");
             GUI.enabled = true;
             if (back)
             {
-                ReturnToArcadeMiner();
+                BackFromNpc();
             }
         }
 
         private void DrawCartChoices()
         {
-            GUI.Label(new Rect(168, 201, 940, 58),
-                "“Pick a cart,” says the miner. “Each hides a different prize.”", headingStyle);
+            bool enough = saves.State.wood >= TownEconomy.EntryWood;
+            GUI.Label(new Rect(168, 205, 936, 50), "Pick a cart for " + TownEconomy.EntryWood + " wood. Each hides 1, 2 or 3 coins.", headingStyle);
             for (int i = 0; i < CartNames.Length; i++)
             {
                 float x = 168 + i * 319;
                 FramedPanel(new Rect(x, 280, 306, 292), Charcoal);
                 DrawCoveredCart(x + 153, 385);
-                if (Button(new Rect(x + 24, 490, 258, 55), CartNames[i], mineChoiceStyle))
-                {
-                    RevealCart(i);
-                }
+                GUI.enabled = enough;
+                bool picked = Button(new Rect(x + 24, 490, 258, 55), "[" + (i + 1) + "]  " + CartNames[i], mineChoiceStyle);
+                GUI.enabled = true;
+                if (picked) { RevealCart(i); return; }
             }
-            GUI.Label(new Rect(168, 611, 940, 32), "Minecart points are for this minigame.", smallStyle);
+            GUI.Label(new Rect(168, 606, 940, 44), enough ? "Pay once when you pick. Finish any round to earn Eli's supply map." :
+                "You need two wood. Fallen branches grow back near the mine path.", textStyle);
         }
 
         private void DrawCoveredCart(float x, float y)
         {
+            if (art != null)
+            {
+                Sprite cart = art["OreCart"];
+                Rect uv = cart.rect;
+                uv.x /= cart.texture.width; uv.width /= cart.texture.width;
+                uv.y /= cart.texture.height; uv.height /= cart.texture.height;
+                GUI.DrawTextureWithTexCoords(new Rect(x-60,y-69,120,124),cart.texture,uv);
+                return;
+            }
             Panel(new Rect(x - 107, y + 58, 214, 5), new Color(0.37f, 0.36f, 0.32f));
             Panel(new Rect(x - 107, y + 68, 214, 5), new Color(0.21f, 0.22f, 0.22f));
             Panel(new Rect(x - 75, y + 7, 150, 40), new Color(0.28f, 0.34f, 0.35f));
@@ -220,43 +244,30 @@ namespace MiningTown
         private void DrawWheelChoice()
         {
             bool spinning = MinecartSpinning;
-            string status = "Your cart held a prize";
-            float pointerAngle = 18f;
-            if (spinning)
-            {
-                status = "The wheel is spinning…";
-                pointerAngle = wheelAngle;
-            }
-            else if (doubleStreak > 0)
-            {
-                status = "Double! Bank it or spin again.";
-            }
-
-            GUI.Label(new Rect(168, 201, 940, 40), status, headingStyle);
-            DrawMinecartWheel(new Rect(193, 252, 336, 336), pointerAngle);
-
-            FramedPanel(new Rect(565, 260, 545, 177), Charcoal);
-            GUI.Label(new Rect(587, 277, 501, 27), "CURRENT PRIZE", smallStyle);
-            GUI.Label(new Rect(580, 301, 515, 83), MinecartPoints(revealedPrize), mineScoreStyle);
-            GUI.Label(new Rect(587, 396, 505, 30),
-                $"{MinecartWinChance}% double  ·  {100 - MinecartWinChance}% bust", headingStyle);
-
+            SaveData state = saves.State;
+            GUI.Label(new Rect(168, 201, 940, 40), spinning ? "The wheel is spinning..." :
+                state.cartDoubles > 0 ? "Double! Bank it or spin again." : "Your cart held a prize.", headingStyle);
+            DrawMinecartWheel(new Rect(193, 252, 336, 336), spinning ? wheelAngle : 18f);
+            Panel(new Rect(565, 260, 545, 177), new Color(.07f,.11f,.12f));
+            GUI.Label(new Rect(587, 277, 501, 27), "COINS IN THE CART", smallStyle);
+            GUI.Label(new Rect(580, 301, 515, 80), TownEconomy.Display(state.minecartHeld), mineScoreStyle);
+            GUI.Label(new Rect(587, 396, 505, 30), $"{MinecartWinChance}% double  /  {100 - MinecartWinChance}% bust", headingStyle);
             if (!spinning)
             {
-                if (Button(new Rect(565, 452, 262, 54), "Bank points", mineChoiceStyle))
+                if (Button(new Rect(565, 452, 262, 54), "[1] Bank coins", mineChoiceStyle))
                 {
-                    FinishMinecartRound(revealedPrize);
+                    BankCart();
                 }
-                else if (Button(new Rect(839, 452, 271, 54), $"Spin for {MinecartPoints(revealedPrize * 2)}", primaryButtonStyle))
+                else if (Button(new Rect(839, 452, 271, 54), "[2] Spin to double", mineChoiceStyle))
                 {
                     StartWheelSpin();
                 }
             }
-            GUI.Label(new Rect(565, 529, 545, 55), "A bust loses this round’s prize. Bank it to lock in your score.", textStyle);
-            Panel(new Rect(184, 610, 13, 13), MineTeal);
-            GUI.Label(new Rect(205, 605, 170, 25), "Double the prize", smallStyle);
-            Panel(new Rect(374, 610, 13, 13), new Color32(163, 78, 63, 255));
-            GUI.Label(new Rect(395, 605, 180, 25), "Lose the prize", smallStyle);
+            GUI.Label(new Rect(565, 535, 545, 66), "A bust empties this cart. Coins already in your wallet are safe. Eli can hold your cart while you are away.", textStyle);
+            Panel(new Rect(184, 612, 13, 13), MineTeal);
+            GUI.Label(new Rect(205, 605, 170, 30), "Double the prize", smallStyle);
+            Panel(new Rect(374, 612, 13, 13), new Color32(163, 78, 63, 255));
+            GUI.Label(new Rect(395, 605, 170, 30), "Bust", smallStyle);
         }
 
         private void DrawMinecartWheel(Rect rect, float angle)
@@ -269,7 +280,6 @@ namespace MiningTown
 
             float radians = angle * Mathf.Deg2Rad;
             Vector2 direction = new Vector2(Mathf.Sin(radians), -Mathf.Cos(radians));
-            // Snap the moving pointer to the same pixel grid as the wheel.
             float pixel = rect.width / WheelSize;
             for (int point = 0; point < 5; point++)
             {
@@ -346,45 +356,22 @@ namespace MiningTown
 
         private void DrawMinecartResult()
         {
-            GUI.Label(new Rect(168, 201, 940, 40), roundResult, headingStyle);
-            DrawMinecartScore(roundScore);
-            string minerLine = "The miner grins and covers the carts again.";
-            if (roundScore.IsZero)
+            bool bust = bankedThisRound == "0";
+            GUI.Label(new Rect(168, 201, 940, 40), bust ? "Bust. The cart is empty." : "Coins banked", headingStyle);
+            Panel(new Rect(168, 265, 944, 132), new Color(.06f,.10f,.11f));
+            float reveal = Mathf.SmoothStep(0, 1, (Time.unscaledTime - revealedAt) / .28f);
+            Panel(new Rect(168,393,944 * reveal,4), bust ? MineGold : MineTeal);
+            GUI.Label(new Rect(168, 269, 944, 113), "+" + TownEconomy.PrizeLabel(bankedThisRound), mineScoreStyle);
+            GUI.Label(new Rect(168, 430, 940, 42), "Wallet: " + TownEconomy.PrizeLabel(saves.State.coins) + ". Mara trades at the General Store.", textStyle);
+            if (Button(new Rect(168, 506, 488, 55), "[1] Choose a new cart  /  2 wood", mineChoiceStyle))
             {
-                minerLine = "The miner sets out three fresh carts for the next round.";
+                DealCarts();
             }
-            GUI.Label(new Rect(168, 434, 940, 40), minerLine, textStyle);
-            if (Button(new Rect(168, 506, 488, 55), "Play again", mineChoiceStyle))
+            else if (Button(new Rect(680, 506, 432, 55), "[2] Talk to Eli", mineChoiceStyle))
             {
-                StartMinecartRound();
+                BackFromNpc();
             }
-            if (Button(new Rect(680, 506, 432, 55), "Return to miner", mineChoiceStyle))
-            {
-                ReturnToArcadeMiner();
-            }
-            if (saves.State.minecartRounds > 0)
-            {
-                GUI.Label(new Rect(168, 610, 940, 32), "Eli’s supply map is unlocked. Keep playing or look for the marked crates.", smallStyle);
-            }
-        }
-
-        private void DrawMinecartScore(BigInteger score)
-        {
-            float reveal = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - revealedAt) / 0.28f);
-            FramedPanel(new Rect(168, 265, 944, 132), Charcoal);
-            Color barColor = new Color(0.55f, 0.46f, 0.38f);
-            if (score > 0)
-            {
-                barColor = MineTeal;
-            }
-            Panel(new Rect(168, 393, 944 * reveal, 4), barColor);
-            string pointLabel = "points";
-            if (score.IsOne)
-            {
-                pointLabel = "point";
-            }
-            GUI.Label(new Rect(168, 269 + 17 * (1f - reveal), 944, 117),
-                $"+{MinecartPoints(score)} {pointLabel}", mineScoreStyle);
+            GUI.Label(new Rect(168, 610, 940, 32), "Eli's supply map is unlocked. The three electrical caches are marked on your map.", smallStyle);
         }
     }
 }

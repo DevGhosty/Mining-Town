@@ -3,82 +3,52 @@ using System.Collections.Generic;
 
 namespace MiningTown
 {
-    // Plain data only. Unity's JsonUtility serializes these public fields.
     [Serializable]
     public sealed class SaveData
     {
         public string gameId;
-        public int version;
-        public int wood;
-        public int honor;
-        public bool houseRepaired;
-        public List<string> repairedBuildingIds;
-        public bool bridgeRepaired;
-        public RuinsSurveyProgress ruinsSurvey;
-        public List<int> collectedWoodIds;
-        public float playerX;
-        public float playerY;
-        public float playerZ;
+        public int version, wood, honor;
+        public bool houseRepaired, bridgeRepaired;
+        public List<string> repairedBuildingIds, recoveredSupplyIds, inspectedLandmarkIds;
+        public List<int> collectedWoodIds, felledTreeIds;
+        public float playerX, playerY, playerZ, activePlaySeconds;
         public string savedAtUtc;
-        public List<string> recoveredSupplyIds;
-        public List<string> inspectedLandmarkIds;
         public bool forestTrailCleared, powerRestored;
-        public int minecartRounds;
-        public string minecartBestBanked;
-        public int minecartBestDoubleStreak;
-        public float activePlaySeconds;
         public bool gardenPromised, beanSeedsPurchased, beansPlanted, electedMayor;
+        public int minecartRounds, minecartBestScore, minecartBestStreak, ruinsSurvey;
+        public string minecartBestBanked, coins, minecartHeld;
+        public int minecartBestDoubleStreak, cartDoubles, paidCartRounds, legacyCartRounds, extraBranchPickups;
+        public long[] windfallReadyAt;
+        public bool ownsAxe, legacySeedTrade, legacyWorkshopStore, legacyMayor;
 
         public static SaveData NewGame()
         {
             return new SaveData
             {
-                gameId = GameRules.GameId,
-                version = GameRules.SaveVersion,
-                collectedWoodIds = new List<int>(),
-                repairedBuildingIds = new List<string>(),
-                playerX = WorldLayout.SpawnX,
-                playerY = 1f,
-                playerZ = WorldLayout.SpawnZ,
-                recoveredSupplyIds = new List<string>(),
-                inspectedLandmarkIds = new List<string>(),
-                savedAtUtc = ""
+                gameId = GameRules.GameId, version = GameRules.SaveVersion,
+                collectedWoodIds = new List<int>(), felledTreeIds = new List<int>(),
+                repairedBuildingIds = new List<string>(), recoveredSupplyIds = new List<string>(),
+                inspectedLandmarkIds = new List<string>(), windfallReadyAt = new long[TownEconomy.WindfallIds.Length],
+                playerX = WorldLayout.SpawnX, playerY = 1f, playerZ = WorldLayout.SpawnZ,
+                savedAtUtc = "", coins = "0", minecartHeld = "0", minecartBestBanked = "0"
             };
         }
 
         public SaveData Copy()
         {
-            return new SaveData
-            {
-                gameId = gameId, version = version, wood = wood, honor = honor,
-                houseRepaired = houseRepaired,
-                repairedBuildingIds = repairedBuildingIds == null ? null : new List<string>(repairedBuildingIds),
-                bridgeRepaired = bridgeRepaired,
-                ruinsSurvey = ruinsSurvey,
-                collectedWoodIds = collectedWoodIds == null ? null : new List<int>(collectedWoodIds),
-                playerX = playerX, playerY = playerY, playerZ = playerZ,
-                savedAtUtc = savedAtUtc,
-                recoveredSupplyIds = CopyIds(recoveredSupplyIds),
-                inspectedLandmarkIds = CopyIds(inspectedLandmarkIds),
-                forestTrailCleared = forestTrailCleared,
-                powerRestored = powerRestored,
-                minecartRounds = minecartRounds,
-                minecartBestBanked = minecartBestBanked,
-                minecartBestDoubleStreak = minecartBestDoubleStreak,
-                activePlaySeconds = activePlaySeconds,
-                gardenPromised = gardenPromised,
-                beanSeedsPurchased = beanSeedsPurchased,
-                beansPlanted = beansPlanted,
-                electedMayor = electedMayor
-            };
+            SaveData copy = (SaveData)MemberwiseClone();
+            copy.collectedWoodIds = CloneList(collectedWoodIds);
+            copy.felledTreeIds = CloneList(felledTreeIds);
+            copy.repairedBuildingIds = CloneList(repairedBuildingIds);
+            copy.recoveredSupplyIds = CloneList(recoveredSupplyIds);
+            copy.inspectedLandmarkIds = CloneList(inspectedLandmarkIds);
+            copy.windfallReadyAt = windfallReadyAt == null ? null : (long[])windfallReadyAt.Clone();
+            return copy;
         }
-        private static List<string> CopyIds(List<string> ids)
+
+        private static List<T> CloneList<T>(List<T> source)
         {
-            if (ids == null)
-            {
-                return null;
-            }
-            return new List<string>(ids);
+            return source == null ? null : new List<T>(source);
         }
     }
 }
