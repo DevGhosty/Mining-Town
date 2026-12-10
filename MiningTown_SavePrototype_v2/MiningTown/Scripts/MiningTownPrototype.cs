@@ -64,23 +64,21 @@ namespace MiningTown
             {
                 return;
             }
+            if (pendingAction != null)
+            {
+                UpdateConfirmationInput();
+                return;
+            }
             if (interfaceScreen == InterfaceScreen.Title)
             {
-                if (PrototypeInput.SkipCutscenePressed())
-                {
-                    pendingAction = null;
-                }
+                UpdateTitleMenuInput();
                 return;
             }
             if (interfaceScreen == InterfaceScreen.Paused)
             {
                 if (PrototypeInput.MenuPressed() || PrototypeInput.SkipCutscenePressed())
                 {
-                    if (pendingAction != null)
-                    {
-                        pendingAction = null;
-                    }
-                    else if (showSettings || showSaveTools)
+                    if (showSettings || showSaveTools)
                     {
                         showSettings = showSaveTools = false;
                     }

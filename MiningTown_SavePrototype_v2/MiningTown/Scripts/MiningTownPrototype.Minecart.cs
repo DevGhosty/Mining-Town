@@ -24,6 +24,7 @@ namespace MiningTown
         private bool minecartOpen => conversation.Mode == NpcMode.PlayingMinecart;
         private bool MinecartSpinning => minecartOpen && minecartPhase == MinecartPhase.Spinning;
         private int MinecartWinChance => TownEconomy.DoubleChance(saves.State.cartDoubles);
+        private bool CanStartMinecartRound => saves.State.wood >= TownEconomy.EntryWood;
 
         private void OpenMinecart()
         {
@@ -114,7 +115,7 @@ namespace MiningTown
             }
             else if (minecartPhase == MinecartPhase.Result)
             {
-                if (choice == 0)
+                if (choice == 0 && CanStartMinecartRound)
                 {
                     DealCarts();
                 }
@@ -203,7 +204,7 @@ namespace MiningTown
 
         private void DrawCartChoices()
         {
-            bool enough = saves.State.wood >= TownEconomy.EntryWood;
+            bool enough = CanStartMinecartRound;
             GUI.Label(new Rect(168, 205, 936, 50), "Pick a cart for " + TownEconomy.EntryWood + " wood. Each hides 1, 2 or 3 coins.", headingStyle);
             for (int i = 0; i < CartNames.Length; i++)
             {
@@ -363,7 +364,17 @@ namespace MiningTown
             Panel(new Rect(168,393,944 * reveal,4), bust ? MineGold : MineTeal);
             GUI.Label(new Rect(168, 269, 944, 113), "+" + TownEconomy.PrizeLabel(bankedThisRound), mineScoreStyle);
             GUI.Label(new Rect(168, 430, 940, 42), "Wallet: " + TownEconomy.PrizeLabel(saves.State.coins) + ". Mara trades at the General Store.", textStyle);
-            if (Button(new Rect(168, 506, 488, 55), "[1] Choose a new cart  /  2 wood", mineChoiceStyle))
+            bool canReplay = CanStartMinecartRound;
+            string replayLabel = "[1] Choose a new cart  /  " + TownEconomy.EntryWood + " wood";
+            if (!canReplay)
+            {
+                replayLabel = "Need " + TownEconomy.EntryWood + " wood to play again";
+                GUI.Label(new Rect(168, 568, 940, 28), "Look for fallen branches near the mine entrance.", smallStyle);
+            }
+            GUI.enabled = canReplay;
+            bool replay = Button(new Rect(168, 506, 488, 55), replayLabel, mineChoiceStyle);
+            GUI.enabled = true;
+            if (replay)
             {
                 DealCarts();
             }

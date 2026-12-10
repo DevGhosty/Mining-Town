@@ -59,7 +59,8 @@ namespace MiningTown.Editor
             const string aspectRatio = "fullscreenContainer.style.aspectRatio = \"8 / 5\";";
             index = index.Replace(disabledSetting, saveSetting)
                 .Replace(fixedWidth, fitWidth)
-                .Replace(fixedHeight, aspectRatio);
+                .Replace(fixedHeight, aspectRatio)
+                .Replace("tabindex=\"-1\"", "tabindex=\"0\" aria-label=\"Mining Town game\"");
             File.WriteAllText(indexPath, index);
         }
     }
