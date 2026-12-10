@@ -23,6 +23,8 @@ namespace MiningTown
         }
 
         private AudioSource introMusic;
+        private AudioSource townMusic;
+        private AudioSource arcadeMusic;
         private AudioSource gameplayEffects;
         private AudioClip houseRepairCue, bridgeRepairCue;
 
@@ -33,6 +35,8 @@ namespace MiningTown
             mineDrips = CreateSoundtrackSource("MineDrips", true);
             storeRoom = CreateSoundtrackSource("StoreRoom", true);
             introMusic = CreateSoundtrackSource("Windswept", false);
+            townMusic = CreateSoundtrackSource("ASmallFireWillDo", true);
+            arcadeMusic = CreateSoundtrackSource("DeepHumidity", true);
         }
 
         private void PlayOpeningMusic()
@@ -66,13 +70,51 @@ namespace MiningTown
             {
                 UpdateAmbience();
             }
-            if (introMusic != null && introMusic.isPlaying && (!openingActive || !musicEnabled))
+            UpdateMusic();
+        }
+
+        private void UpdateMusic()
+        {
+            bool inGame = interfaceScreen != InterfaceScreen.Title;
+            if (!inGame || !openingActive || !musicEnabled)
             {
-                introMusic.volume = Mathf.MoveTowards(introMusic.volume, 0, Time.unscaledDeltaTime * .48f);
-                if (introMusic.volume == 0)
+                FadeMusic(introMusic, 0f);
+            }
+
+            float townVolume = 0f;
+            float arcadeVolume = 0f;
+            if (inGame && musicEnabled && !openingActive)
+            {
+                if (minecartOpen)
                 {
-                    introMusic.Stop();
+                    arcadeVolume = .36f;
                 }
+                else
+                {
+                    townVolume = .30f;
+                }
+            }
+
+            FadeMusic(townMusic, townVolume);
+            FadeMusic(arcadeMusic, arcadeVolume);
+        }
+
+        private static void FadeMusic(AudioSource source, float targetVolume)
+        {
+            if (source == null)
+            {
+                return;
+            }
+            if (targetVolume > 0f && !source.isPlaying)
+            {
+                source.volume = 0f;
+                source.Play();
+            }
+
+            source.volume = Mathf.MoveTowards(source.volume, targetVolume, Time.unscaledDeltaTime * .55f);
+            if (source.volume == 0f && targetVolume == 0f && source.isPlaying)
+            {
+                source.Stop();
             }
         }
 
