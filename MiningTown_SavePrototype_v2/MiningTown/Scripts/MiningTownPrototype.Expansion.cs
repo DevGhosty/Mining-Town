@@ -400,36 +400,6 @@ namespace MiningTown
             return new ValleyObjective("CHAPTER ONE RESTORED! Explore 3 town memories or replay Lucky Minecart.", 0, -1);
         }
 
-        private string ValleyRegion()
-        {
-            float x = saves.State.playerX, z = saves.State.playerZ;
-            if (z > 40)
-            {
-                return "NORTH RIDGE";
-            }
-            if (z > WorldLayout.RiverNorth)
-            {
-                return "OLD MINE / NORTH BANK";
-            }
-            if (x < -32)
-            {
-                return "WESTERN FOREST";
-            }
-            if (x < -23)
-            {
-                return "FORESTER'S TRAIL";
-            }
-            if (z < -20)
-            {
-                return "SOUTH HOMES / GARDENS";
-            }
-            if (x > 25)
-            {
-                return "EAST RAILWAY YARD";
-            }
-            return "MAIN STREET";
-        }
-
         private void UpdateActivePlayTime()
         {
             if (saves == null)
