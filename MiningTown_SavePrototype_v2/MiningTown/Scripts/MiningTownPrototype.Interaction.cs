@@ -62,15 +62,6 @@ namespace MiningTown
                     };
                 }
             }
-            float bridgeDistance = Mathf.Min(Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ),
-                Distance(WorldLayout.BridgeX, WorldLayout.RiverNorth + 1.5f));
-            if (bridgeDistance < best)
-            {
-                best = bridgeDistance;
-                target = new Target { Kind = "bridge", Prompt = saves.State.bridgeRepaired
-                    ? "Bridge restored. You can cross the river."
-                    : "[E] Repair bridge (" + saves.State.wood + " / " + GameRules.BridgeWoodCost + " wood)" };
-            }
             float mineDistance = Distance(WorldLayout.MineX, WorldLayout.MineDoorZ);
             if (mineDistance < best)
             {
@@ -80,6 +71,11 @@ namespace MiningTown
             ConsiderTrees(ref target, ref best);
             ConsiderValleyTargets(ref target, ref best);
             ConsiderTownspeople(ref target, ref best);
+            if (string.IsNullOrEmpty(target.Kind) && !saves.State.bridgeRepaired &&
+                Distance(WorldLayout.BridgeX, WorldLayout.BridgeApproachZ) < best)
+            {
+                target.Prompt = "Talk to Cal beside the bridge to rebuild it.";
+            }
             return target;
         }
 
@@ -108,7 +104,6 @@ namespace MiningTown
                 case "tree": FellTree(target.NodeId); break;
                 case "wood": saves.Collect(target.NodeId); break;
                 case "house": RepairBuildingWithCue(target.Id); break;
-                case "bridge": RepairBridgeWithCue(); break;
                 case "mine":
                     if (conversation.EnterMine(saves.State))
                     {

@@ -358,7 +358,8 @@ namespace MiningTown
             }
             if (!s.bridgeRepaired)
             {
-                return NeedWood("Repair the northeast bridge", WorldLayout.BridgeX, WorldLayout.BridgeApproachZ, GameRules.BridgeWoodCost);
+                Vector3 cal = OutdoorSpot(Townsperson.Cal);
+                return NeedWood("Rebuild the bridge with Cal", cal.x, cal.z, GameRules.BridgeWoodCost);
             }
             if (s.minecartRounds < 1)
             {
