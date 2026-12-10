@@ -4,10 +4,8 @@ namespace MiningTown
 {
     public sealed partial class MiningTownPrototype
     {
-        // The atlas lists each idle/walk pair in this order.
         private enum ExplorerFacing { South, North, East, West }
 
-        private const int ExplorerFrameSize = 32;
         private const int ExplorerWalkFrames = 6;
         private const int ExplorerIdleFrames = 2;
         private static readonly string[] PlaceholderParts = { "Miner body", "Hard hat", "Hat lamp" };
@@ -20,8 +18,17 @@ namespace MiningTown
 
         private void ApplyExplorerArt()
         {
-            Texture2D atlas = Resources.Load<Texture2D>("MiningTownPlayer/Explorer");
-            if (atlas == null || atlas.width < 192 || atlas.height < 256)
+            Texture2D atlas = art == null ? null : Resources.Load<Texture2D>(TownArtAtlas.Folder + "Restorer");
+            if (atlas == null)
+            {
+                atlas = Resources.Load<Texture2D>("MiningTownPlayer/Explorer");
+            }
+            if (atlas == null)
+            {
+                return;
+            }
+            int frameSize = atlas.height / explorerFrames.GetLength(0);
+            if (frameSize < 1 || atlas.width < frameSize * ExplorerWalkFrames)
             {
                 return;
             }
@@ -31,10 +38,10 @@ namespace MiningTown
                 int frameCount = row % 2 == 0 ? ExplorerIdleFrames : ExplorerWalkFrames;
                 for (int frame = 0; frame < frameCount; frame++)
                 {
-                    var rect = new Rect(frame * ExplorerFrameSize, atlas.height - (row + 1) * ExplorerFrameSize,
-                        ExplorerFrameSize, ExplorerFrameSize);
+                    var rect = new Rect(frame * frameSize, atlas.height - (row + 1) * frameSize,
+                        frameSize, frameSize);
                     explorerFrames[row, frame] = Sprite.Create(atlas, rect, new Vector2(0.5f, 0.03f),
-                        19f, 0, SpriteMeshType.FullRect);
+                        19f * frameSize / 32f, 0, SpriteMeshType.FullRect);
                 }
             }
 
@@ -42,6 +49,7 @@ namespace MiningTown
             visual.transform.localPosition = new Vector3(0, -0.96f, 0);
             visual.transform.rotation = sceneCamera.transform.rotation;
             explorerRenderer = visual.AddComponent<SpriteRenderer>();
+            explorerRenderer.spriteSortPoint = SpriteSortPoint.Pivot;
             explorerRenderer.sprite = explorerFrames[0, 0];
             previousPlayerPosition = player.position;
 
@@ -75,7 +83,6 @@ namespace MiningTown
 
             if (walking)
             {
-                // Treat nearly equal axes as horizontal so diagonal steps keep one facing.
                 bool horizontal = Mathf.Abs(displacement.x) >= Mathf.Abs(displacement.z) * 0.9f;
                 explorerDirection = horizontal
                     ? (displacement.x < 0f ? ExplorerFacing.West : ExplorerFacing.East)

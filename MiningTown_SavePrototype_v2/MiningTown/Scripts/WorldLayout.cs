@@ -38,7 +38,6 @@ namespace MiningTown
         public ResourcePoint(float x, float z) { X = x; Z = z; }
     }
 
-    // One source of truth for map geometry, collision, resource IDs and save validation.
     public static class WorldLayout
     {
         public static float MinX = -58f, MaxX = 54f, MinZ = -40f, MaxZ = 66f;
@@ -54,14 +53,13 @@ namespace MiningTown
             new BuildingDefinition("workshop", "Workshop House", 12f, -8f, 8),
             new BuildingDefinition("lodge", "South Lodge", -11f, -10f, 9),
             new BuildingDefinition("ruins", "Abandoned Ruins", 12f, 12f, 0, false),
-            new BuildingDefinition("store", "South Storehouse", -6f, -25f, 10),
+            new BuildingDefinition("store", "General Store", -6f, -25f, 10),
             new BuildingDefinition("forester", "Forester's Cabin", -27f, 7f, 8),
             new BuildingDefinition("depot", "Railway Depot", 39f, -10f, 10),
             new BuildingDefinition("pump", "River Pump House", 42f, 36f, 12),
             new BuildingDefinition("station", "North Power Station", -17f, 54f, 14)
         };
 
-        // The first five IDs and positions are preserved from v1.
         private static readonly ResourcePoint[] originalResources =
         {
             new ResourcePoint(-5, -3), new ResourcePoint(-7, 0), new ResourcePoint(-4, 3),
@@ -75,7 +73,6 @@ namespace MiningTown
             new ResourcePoint(8, 16),
             new ResourcePoint(-17, 28), new ResourcePoint(-10, 32), new ResourcePoint(-3, 28),
             new ResourcePoint(4, 32), new ResourcePoint(20, 29), new ResourcePoint(8, 26),
-            // Append only: IDs 0..29 remain compatible with existing saves.
             new ResourcePoint(-25, -9), new ResourcePoint(-29, -18), new ResourcePoint(-25, 12),
             new ResourcePoint(-29, -3), new ResourcePoint(-38, -4), new ResourcePoint(-45, -10),
             new ResourcePoint(-52, -4), new ResourcePoint(-47, 5), new ResourcePoint(-54, 12),
@@ -126,7 +123,6 @@ namespace MiningTown
             {
                 return false;
             }
-            // The river spans the entire map. The repaired deck is the only crossing.
             if (z >= RiverSouth && z <= RiverNorth && (!bridgeRepaired || Math.Abs(x - BridgeX) > BridgeHalfWidth))
             {
                 return false;
@@ -136,7 +132,6 @@ namespace MiningTown
                 {
                     return false;
                 }
-            // Solid cliff and sealed mine: the repaired bridge does not unlock the entrance.
             if (Math.Abs(x - MineX) < MineHalfWidth && z > MineFront && z < MineBack)
             {
                 return false;
@@ -144,7 +139,6 @@ namespace MiningTown
             return true;
         }
 
-        // The deep western forest is opened by clearing the fallen-timber trail.
         public static bool IsWalkable(float x, float z, SaveData state)
         {
             if (x < -32f && z < RiverSouth && !state.forestTrailCleared)

@@ -1,8 +1,6 @@
 using System;
 using System.IO;
-using System.Globalization;
 using UnityEngine;
-using BigInteger = System.Numerics.BigInteger;
 
 namespace MiningTown
 {
@@ -25,7 +23,7 @@ namespace MiningTown
             ExportPath = Path.Combine(folder, "Exports", "MiningTownExport.json");
             State = SaveData.NewGame();
             HasLocalSave = File.Exists(SavePath) || File.Exists(repository.BackupPath);
-            Status = "Walk up to a wood bundle and press E to gather it.";
+            Status = "Talk to Nora by the old miner’s house [E]. Pick up fallen branches for 2 wood. Find residents on the map [N].";
             Debug.Log("Mining Town save file: " + SavePath);
         }
 
@@ -53,55 +51,6 @@ namespace MiningTown
             Status = message;
         }
 
-        public void MovePlayer(float dx, float dz)
-        {
-            if (GameRules.TryMove(State, dx, dz))
-            {
-                HasUnsavedChanges = true;
-            }
-        }
-
-        public void ShowMineMessage() { Status = GameRules.MineMessage; }
-
-        public void StartRuinsSurvey()
-        {
-            if (State.ruinsSurvey != RuinsSurveyProgress.NotStarted)
-            {
-                return;
-            }
-            State.ruinsSurvey = RuinsSurveyProgress.Looking;
-            HasUnsavedChanges = true;
-            Status = RowanDialogue.Looking;
-        }
-
-        public void InspectRuins()
-        {
-            if (State.ruinsSurvey == RuinsSurveyProgress.Reported)
-            {
-                Status = RowanDialogue.Reported;
-                return;
-            }
-
-            if (State.ruinsSurvey != RuinsSurveyProgress.MarkerFound)
-            {
-                State.ruinsSurvey = RuinsSurveyProgress.MarkerFound;
-                HasUnsavedChanges = true;
-            }
-            Status = RowanDialogue.Marker;
-        }
-
-        public void ReportRuinsMarker()
-        {
-            if (State.ruinsSurvey != RuinsSurveyProgress.MarkerFound)
-            {
-                return;
-            }
-            State.ruinsSurvey = RuinsSurveyProgress.Reported;
-            State.honor += GameRules.RuinsSurveyHonorReward;
-            HasUnsavedChanges = true;
-            Status = string.Format(RowanDialogue.Reward, GameRules.RuinsSurveyHonorReward);
-        }
-
         public void ClearForestTrail()
         { string message; bool changed = ExpansionRules.TryClearTrail(State, out message); FinishAction(changed, message); }
 
@@ -125,37 +74,55 @@ namespace MiningTown
         private void FinishAction(bool changed, string message)
         { if (changed) { HasUnsavedChanges = true; Notify(); } Status = message; }
 
-        public void RecordMinecartRound(BigInteger bankedScore, int doubleStreak)
+        public bool PickCart(int prize)
         {
-            if (!State.bridgeRepaired)
+            bool changed = TownEconomy.TryPickCart(State, prize, out string message);
+            FinishAction(changed, message);
+            return changed;
+        }
+
+        public bool BankCart()
+        {
+            bool changed = TownEconomy.TryBank(State, out string message);
+            FinishAction(changed, message);
+            return changed;
+        }
+
+        public bool ResolveSpin(int roll)
+        {
+            bool changed = TownEconomy.TryResolveSpin(State, roll, out string message);
+            FinishAction(changed, message);
+            return changed;
+        }
+
+        public bool Chop(int tree)
+        {
+            bool changed = TownEconomy.TryChop(State, tree, out string message);
+            FinishAction(changed, message);
+            return changed;
+        }
+
+        public void RecordActiveTime(float seconds)
+        {
+            if (seconds <= 0 || !WorldLayout.Finite(seconds))
             {
                 return;
             }
-            bool firstRound = State.minecartRounds == 0;
-            if (State.minecartRounds < int.MaxValue)
-            {
-                State.minecartRounds++;
-            }
-            GameRules.TryReadBankedScore(State, out BigInteger previousBest);
-            if (bankedScore > previousBest)
-            {
-                State.minecartBestBanked = bankedScore.ToString(CultureInfo.InvariantCulture);
-            }
-            State.minecartBestDoubleStreak = Math.Max(State.minecartBestDoubleStreak, doubleStreak);
-            HasUnsavedChanges = true;
-            if (firstRound)
-            {
-                Status = "Eli shared his supply map. Find the three electrical parts north of the river.";
-            }
-        }
-
-        public void RecordActivePlay(float seconds)
-        {
-            State.activePlaySeconds += seconds;
+            State.activePlaySeconds += Math.Min(seconds, 0.1f);
             HasUnsavedChanges = true;
         }
 
         public void ShowMessage(string message) { Status = message; }
+
+        public void MovePlayer(float dx, float dz)
+        {
+            if (GameRules.TryMove(State, dx, dz))
+            {
+                HasUnsavedChanges = true;
+            }
+        }
+
+        public void ShowMineMessage() { Status = GameRules.MineMessage; }
 
         public void SaveLocal()
         {
@@ -212,7 +179,7 @@ namespace MiningTown
         {
             State = SaveData.NewGame();
             HasUnsavedChanges = true;
-            Status = "Walk up to a wood bundle and press E to gather it.";
+            Status = "Talk to Nora by the old miner’s house [E]. Pick up fallen branches for 2 wood. Find residents on the map [N].";
             Notify();
         }
 

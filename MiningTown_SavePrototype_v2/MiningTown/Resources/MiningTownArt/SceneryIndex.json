@@ -1,0 +1,319 @@
+{
+  "entries": [
+    {
+      "name": "BridgeWhole",
+      "x": 2,
+      "y": 762,
+      "width": 108,
+      "height": 260
+    },
+    {
+      "name": "BridgeBroken",
+      "x": 114,
+      "y": 776,
+      "width": 108,
+      "height": 246
+    },
+    {
+      "name": "MinePortal",
+      "x": 226,
+      "y": 825,
+      "width": 206,
+      "height": 197
+    },
+    {
+      "name": "StoreOpen",
+      "x": 436,
+      "y": 859,
+      "width": 166,
+      "height": 163
+    },
+    {
+      "name": "StoreOpenLit",
+      "x": 606,
+      "y": 859,
+      "width": 166,
+      "height": 163
+    },
+    {
+      "name": "StoreClosed",
+      "x": 776,
+      "y": 861,
+      "width": 166,
+      "height": 161
+    },
+    {
+      "name": "MinersHome",
+      "x": 2,
+      "y": 610,
+      "width": 149,
+      "height": 148
+    },
+    {
+      "name": "MinersHomeLit",
+      "x": 155,
+      "y": 610,
+      "width": 149,
+      "height": 148
+    },
+    {
+      "name": "RuinedCabin",
+      "x": 308,
+      "y": 613,
+      "width": 149,
+      "height": 145
+    },
+    {
+      "name": "WorksRepaired",
+      "x": 461,
+      "y": 614,
+      "width": 168,
+      "height": 144
+    },
+    {
+      "name": "WorksRepairedLit",
+      "x": 633,
+      "y": 614,
+      "width": 168,
+      "height": 144
+    },
+    {
+      "name": "WorksDamaged",
+      "x": 805,
+      "y": 615,
+      "width": 168,
+      "height": 143
+    },
+    {
+      "name": "LodgeRepaired",
+      "x": 2,
+      "y": 463,
+      "width": 155,
+      "height": 143
+    },
+    {
+      "name": "StationOpen",
+      "x": 161,
+      "y": 463,
+      "width": 153,
+      "height": 143
+    },
+    {
+      "name": "LodgeRepairedLit",
+      "x": 318,
+      "y": 463,
+      "width": 155,
+      "height": 143
+    },
+    {
+      "name": "StationOpenLit",
+      "x": 477,
+      "y": 463,
+      "width": 153,
+      "height": 143
+    },
+    {
+      "name": "StationDamaged",
+      "x": 634,
+      "y": 464,
+      "width": 153,
+      "height": 142
+    },
+    {
+      "name": "Fir",
+      "x": 791,
+      "y": 464,
+      "width": 92,
+      "height": 142
+    },
+    {
+      "name": "LodgeDamaged",
+      "x": 2,
+      "y": 318,
+      "width": 155,
+      "height": 141
+    },
+    {
+      "name": "MinersHouse",
+      "x": 161,
+      "y": 320,
+      "width": 150,
+      "height": 139
+    },
+    {
+      "name": "DepotOpen",
+      "x": 315,
+      "y": 330,
+      "width": 179,
+      "height": 129
+    },
+    {
+      "name": "DepotOpenLit",
+      "x": 498,
+      "y": 330,
+      "width": 179,
+      "height": 129
+    },
+    {
+      "name": "DepotDamaged",
+      "x": 681,
+      "y": 334,
+      "width": 179,
+      "height": 125
+    },
+    {
+      "name": "Oak",
+      "x": 864,
+      "y": 334,
+      "width": 133,
+      "height": 125
+    },
+    {
+      "name": "ShopShelves",
+      "x": 2,
+      "y": 201,
+      "width": 256,
+      "height": 113
+    },
+    {
+      "name": "LampLit",
+      "x": 262,
+      "y": 229,
+      "width": 37,
+      "height": 85
+    },
+    {
+      "name": "LampCold",
+      "x": 303,
+      "y": 229,
+      "width": 37,
+      "height": 85
+    },
+    {
+      "name": "PorchEarth",
+      "x": 344,
+      "y": 230,
+      "width": 148,
+      "height": 84
+    },
+    {
+      "name": "ShopCounter",
+      "x": 496,
+      "y": 231,
+      "width": 216,
+      "height": 83
+    },
+    {
+      "name": "Switchbox",
+      "x": 716,
+      "y": 233,
+      "width": 44,
+      "height": 81
+    },
+    {
+      "name": "Noticeboard",
+      "x": 764,
+      "y": 255,
+      "width": 64,
+      "height": 59
+    },
+    {
+      "name": "OreCart",
+      "x": 832,
+      "y": 256,
+      "width": 56,
+      "height": 58
+    },
+    {
+      "name": "Crates",
+      "x": 892,
+      "y": 261,
+      "width": 58,
+      "height": 53
+    },
+    {
+      "name": "Barrel",
+      "x": 954,
+      "y": 265,
+      "width": 35,
+      "height": 49
+    },
+    {
+      "name": "ToolChest",
+      "x": 2,
+      "y": 151,
+      "width": 47,
+      "height": 46
+    },
+    {
+      "name": "Boulders",
+      "x": 53,
+      "y": 153,
+      "width": 74,
+      "height": 44
+    },
+    {
+      "name": "LimestoneSteps",
+      "x": 131,
+      "y": 158,
+      "width": 33,
+      "height": 39
+    },
+    {
+      "name": "Fence",
+      "x": 168,
+      "y": 159,
+      "width": 64,
+      "height": 38
+    },
+    {
+      "name": "MeadowFlowers",
+      "x": 236,
+      "y": 160,
+      "width": 46,
+      "height": 37
+    },
+    {
+      "name": "WoodBundle",
+      "x": 286,
+      "y": 161,
+      "width": 52,
+      "height": 36
+    },
+    {
+      "name": "GroundShadow",
+      "x": 342,
+      "y": 161,
+      "width": 80,
+      "height": 36
+    },
+    {
+      "name": "LampPool",
+      "x": 426,
+      "y": 161,
+      "width": 80,
+      "height": 36
+    },
+    {
+      "name": "BeanPacket",
+      "x": 510,
+      "y": 179,
+      "width": 22,
+      "height": 18
+    },
+    {
+      "name": "Sedge",
+      "x": 536,
+      "y": 179,
+      "width": 34,
+      "height": 18
+    },
+    {
+      "name": "Seedlings",
+      "x": 574,
+      "y": 184,
+      "width": 24,
+      "height": 13
+    }
+  ]
+}

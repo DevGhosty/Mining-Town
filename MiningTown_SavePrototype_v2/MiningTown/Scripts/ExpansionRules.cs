@@ -11,7 +11,6 @@ namespace MiningTown
         { Id = id; Name = name; X = x; Z = z; Story = story; }
     }
 
-    // Unity-independent progression. Rewards are one-time and saved with the town.
     public static class ExpansionRules
     {
         public const int TrailCost = 6, PowerCost = 8;
@@ -55,9 +54,9 @@ namespace MiningTown
         public static bool CanRepair(SaveData s, string id, out string message)
         {
             message = "";
-            if (id == "depot" && (!Has(s, "tools") || !Repaired(s, "workshop")))
+            if (id == "depot" && (!Has(s, "tools") || (!Repaired(s, "store") && !s.legacyWorkshopStore)))
             {
-                message = "Reopen Mara’s shop and recover the tool chest in the western forest first.";
+                message = "Reopen the General Store and recover the tool chest in the western forest first.";
             }
             else if ((id == "pump" || id == "station") && !Repaired(s, "depot"))
             {
@@ -105,7 +104,7 @@ namespace MiningTown
         {
             if (s.powerRestored) { message = "The town's lamps are already on."; return false; }
             if (!Repaired(s, "station") || !Repaired(s, "pump") || !Repaired(s, "workshop"))
-            { message = "Repair the North Power Station, River Pump House and Mara’s shop first."; return false; }
+            { message = "Repair the North Power Station, River Pump House and original Workshop House first."; return false; }
             if (Parts(s) != 3) { message = "Recover all 3 electrical parts marked on the northern map."; return false; }
             if (s.wood < PowerCost) { message = "Bring 8 wood to finish the circuit supports."; return false; }
             message = "";
@@ -133,9 +132,9 @@ namespace MiningTown
             {
                 error = "Expansion progress is missing.";
             }
-            else if (s.minecartRounds < 0 || (s.minecartRounds > 0 && !s.bridgeRepaired))
+            else if (s.minecartRounds < 0 || (s.minecartRounds > 0 && !s.bridgeRepaired) || !WorldLayout.Finite(s.activePlaySeconds) || s.activePlaySeconds < 0)
             {
-                error = "Invalid minigame record.";
+                error = "Invalid minigame record or play time.";
             }
             else
             {

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace MiningTown
@@ -17,6 +18,16 @@ namespace MiningTown
         private static readonly Color Ash = new Color32(196, 184, 164, 255);
         private static readonly Color RestoredGreen = new Color32(176, 208, 142, 255);
 
+        private GUIStyle titleStyle, headingStyle, textStyle, smallStyle, buttonStyle, primaryButtonStyle, tagStyle;
+        private GUIStyle openingCaptionStyle;
+        private bool mapOpen;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+        private Vector2 pointer;
+        private bool pointerReleased;
+#endif
+        private Action pendingAction;
+        private string pendingTitle;
+
         private InterfaceScreen interfaceScreen = InterfaceScreen.Title;
         private bool hasSession;
         private bool showSettings;
@@ -29,9 +40,6 @@ namespace MiningTown
         private static readonly string EffectsPreference = "MiningTown.Effects";
         private Font interfaceFont;
         private GUIStyle mastheadStyle, counterStyle, rightCounterStyle, dimStyle, restoredStyle;
-        private SaveData hudState;
-        private int displayedWood, displayedHonor;
-        private float woodChangedAt, honorChangedAt;
 
         private static float UiScale => Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
         private static Vector2 UiOffset => new Vector2((Screen.width - 1280 * UiScale) / 2f,
@@ -90,22 +98,14 @@ namespace MiningTown
             float pausedSeconds = Time.unscaledTime - pausedAt;
             spinStartedAt += pausedSeconds;
             revealedAt += pausedSeconds;
+            voteShotAt += pausedSeconds;
+            recentActionAt += pausedSeconds;
             interfaceScreen = InterfaceScreen.Playing;
-        }
-
-        private void ResetInteraction()
-        {
-            if (IsInMaraShop)
-            {
-                LeaveMaraShop();
-            }
-            npcInteractionState = NpcInteractionState.Idle;
-            mapOpen = false;
         }
 
         private void BeginNewGame()
         {
-            ResetInteraction();
+            mapOpen = false;
             saves.NewSession();
             hasSession = true;
             interfaceScreen = InterfaceScreen.Playing;
@@ -124,7 +124,7 @@ namespace MiningTown
             {
                 return;
             }
-            ResetInteraction();
+            mapOpen = false;
             hasSession = true;
             interfaceScreen = InterfaceScreen.Playing;
             FinishOpening();
@@ -136,7 +136,7 @@ namespace MiningTown
             saves.ImportJson();
             if (previous != saves.State)
             {
-                ResetInteraction();
+                mapOpen = false;
             }
         }
 
@@ -305,52 +305,214 @@ namespace MiningTown
             GUI.Label(new Rect(402, 520, 478, 90), saves.Status, smallStyle);
         }
 
-        private void UpdateHudValues()
+        private void Styles()
         {
-            SaveData state = saves.State;
-            if (hudState != state)
+            if (titleStyle != null)
             {
-                hudState = state;
-                woodChangedAt = honorChangedAt = float.NegativeInfinity;
+                return;
             }
-            else
+            interfaceFont = Resources.Load<Font>("MiningTownUI/PixelifySans");
+            mastheadStyle = DisplayStyle(56);
+            titleStyle = DisplayStyle(32);
+            headingStyle = LabelStyle(20, true);
+            textStyle = LabelStyle(18, false);
+            counterStyle = LabelStyle(18, true);
+            counterStyle.alignment = TextAnchor.MiddleLeft;
+            rightCounterStyle = LabelStyle(20, true);
+            rightCounterStyle.alignment = TextAnchor.MiddleRight;
+            smallStyle = LabelStyle(16, false);
+            smallStyle.normal.textColor = Ash;
+            dimStyle = LabelStyle(16, false);
+            dimStyle.normal.textColor = Ash;
+            restoredStyle = LabelStyle(16, true);
+            restoredStyle.normal.textColor = RestoredGreen;
+            openingCaptionStyle = LabelStyle(20, false);
+            tagStyle = LabelStyle(16, true);
+            tagStyle.alignment = TextAnchor.MiddleCenter;
+            buttonStyle = new GUIStyle
             {
-                if (displayedWood != state.wood)
-                {
-                    woodChangedAt = Time.unscaledTime;
-                }
-                if (displayedHonor != state.honor)
-                {
-                    honorChangedAt = Time.unscaledTime;
-                }
-            }
-            displayedWood = state.wood;
-            displayedHonor = state.honor;
+                font = interfaceFont, fontSize = 18, wordWrap = true, alignment = TextAnchor.MiddleCenter,
+                padding = new RectOffset(8, 8, 2, 2)
+            };
+            primaryButtonStyle = new GUIStyle(buttonStyle) { fontStyle = FontStyle.Bold };
         }
 
-        private void DrawHudCounter(float y, string caption, int value, float changedAt, bool wood)
+        private GUIStyle LabelStyle(int size, bool bold)
         {
-            Rect row = new Rect(24, y, 260, 42);
-            Color fill = PanelInk;
-            if (Time.unscaledTime - changedAt < 1.05f)
+            var style = new GUIStyle(GUI.skin.label)
             {
-                fill = TimberBrown;
+                font = interfaceFont, fontSize = size, wordWrap = true
+            };
+            if (bold)
+            {
+                style.fontStyle = FontStyle.Bold;
             }
-            FramedPanel(row, fill);
-            if (wood)
+            style.normal.textColor = Parchment;
+            return style;
+        }
+
+        private static void Panel(Rect rect, Color color)
+        {
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        private Vector2 GuiPointer()
+        {
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+            return pointer;
+#else
+            return Event.current.mousePosition;
+#endif
+        }
+
+        private bool Button(Rect rect, string caption, GUIStyle style = null)
+        {
+            if (style == null)
             {
-                Panel(new Rect(38, y + 15, 18, 12), TimberBrown);
-                Panel(new Rect(52, y + 15, 8, 12), DustTan);
-                Panel(new Rect(38, y + 14, 16, 3), DustTan);
-                Panel(new Rect(54, y + 19, 3, 4), TimberBrown);
+                style = buttonStyle;
+            }
+            bool hovered = GUI.enabled && rect.Contains(GuiPointer());
+            Color face = Charcoal;
+            Color border = TimberBrown;
+            Color ink = Parchment;
+            if (style == primaryButtonStyle)
+            {
+                face = Amber;
+                border = DustTan;
+                ink = PanelInk;
+            }
+            if (hovered)
+            {
+                face = DustTan;
+                border = Amber;
+                ink = PanelInk;
+            }
+            if (!GUI.enabled)
+            {
+                face = PanelInk;
+                border = Charcoal;
+                ink = Ash;
+            }
+            Panel(rect, border);
+            Panel(new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4), face);
+            style.normal.textColor = ink;
+            style.hover.textColor = ink;
+            style.active.textColor = ink;
+            style.focused.textColor = ink;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+            GUI.Box(rect, caption, style);
+            if (hovered && pointerReleased && Event.current.type == EventType.Repaint)
+            {
+                pointerReleased = false;
+                return true;
+            }
+            return false;
+#else
+            return GUI.Button(rect, caption, style);
+#endif
+        }
+
+        private void OnGUI()
+        {
+            if (saves == null || player == null)
+            {
+                return;
+            }
+            Matrix4x4 oldMatrix = GUI.matrix;
+            Vector2 offset = UiOffset;
+            float scale = UiScale;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(offset.x, offset.y, 0), Quaternion.identity,
+                new Vector3(scale, scale, 1));
+            Styles();
+            GUI.enabled = pendingAction == null;
+            if (interfaceScreen == InterfaceScreen.Title)
+            {
+                DrawTitleMenu();
+            }
+            else if (interfaceScreen == InterfaceScreen.Paused)
+            {
+                DrawPauseMenu();
+            }
+            else if (openingActive)
+            {
+                DrawOpening();
             }
             else
             {
-                Panel(new Rect(45, y + 11, 7, 20), Amber);
-                Panel(new Rect(39, y + 17, 19, 8), Amber);
+                DrawGameplayInterface();
             }
-            GUI.Label(new Rect(70, y + 7, 100, 28), caption, counterStyle);
-            GUI.Label(new Rect(170, y + 6, 97, 29), value.ToString(), rightCounterStyle);
+            GUI.enabled = true;
+            if (pendingAction != null)
+            {
+                DrawConfirmation();
+            }
+            GUI.matrix = oldMatrix;
+        }
+
+        private void DrawConfirmation()
+        {
+            ScreenShade(0.61f);
+            FramedPanel(new Rect(330, 245, 620, 230), PanelInk);
+            GUI.Label(new Rect(356, 270, 568, 42), pendingTitle, titleStyle);
+            GUI.Label(new Rect(356, 320, 568, 65), "Unsaved progress in the current session will be lost.", textStyle);
+            if (Button(new Rect(356, 397, 274, 49), "Continue", primaryButtonStyle))
+            { Action action = pendingAction; pendingAction = null; action(); }
+            if (Button(new Rect(647, 397, 274, 49), "Cancel"))
+            {
+                pendingAction = null;
+            }
+        }
+
+        private void ConfirmIfDirty(string title, Action action)
+        {
+            if (!saves.HasUnsavedChanges) { action(); return; }
+            pendingTitle = title; pendingAction = action;
+        }
+
+        private void DrawGameplayInterface()
+        {
+            if (ElectionPlaying)
+            {
+                DrawElection();
+            }
+            else if (minecartOpen)
+            {
+                DrawMinecart();
+            }
+            else if (conversation.Mode == NpcMode.ShopStock)
+            {
+                DrawStock();
+            }
+            else if (conversation.Talking)
+            {
+                DrawNpcDialogue();
+            }
+            else if (conversation.InStore)
+            {
+                DrawStore();
+            }
+            else if (conversation.InMine)
+            {
+                DrawMineLanding();
+            }
+            else if (mapOpen)
+            {
+                DrawExpandedMap();
+            }
+            else
+            {
+                DrawWorldLabels();
+                DrawHud();
+                return;
+            }
+
+            if (Button(new Rect(1080, 8, 176, 35), "Pause [M]"))
+            {
+                OpenPauseMenu();
+            }
         }
     }
 }

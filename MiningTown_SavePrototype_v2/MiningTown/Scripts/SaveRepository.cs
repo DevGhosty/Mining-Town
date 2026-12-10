@@ -4,7 +4,6 @@ using System.Text;
 
 namespace MiningTown
 {
-    // Kept separate from Unity so file handling and game rules can be tested.
     public interface ISaveJsonCodec
     {
         string Encode(SaveData data);
@@ -34,7 +33,6 @@ namespace MiningTown
             {
                 throw new InvalidDataException("Save file is too large.");
             }
-            // Verify the serialized result before touching the existing save.
             RequireValid(codec.Decode(json));
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
             string temporary = FilePath + ".tmp";
@@ -43,7 +41,6 @@ namespace MiningTown
                 File.WriteAllText(temporary, json, new UTF8Encoding(false));
                 if (File.Exists(FilePath))
                 {
-                    // Never replace a good backup with a corrupt primary file.
                     SaveData previous;
                     string ignored;
                     if (TryRead(FilePath, out previous, out ignored))
@@ -51,7 +48,6 @@ namespace MiningTown
                         File.Copy(FilePath, BackupPath, true);
                     }
 
-                    // Desktop filesystems: replace the completed file, not its contents.
                     File.Replace(temporary, FilePath, null);
                 }
                 else
@@ -61,7 +57,6 @@ namespace MiningTown
             }
             finally
             {
-                // Cleanup must not hide the result of the actual save operation.
                 try
                 {
                     if (File.Exists(temporary))
@@ -94,7 +89,6 @@ namespace MiningTown
             return false;
         }
 
-        // Imports read exactly the chosen JSON. No silent fallback to another file.
         public SaveData Import(string path)
         {
             SaveData result;
