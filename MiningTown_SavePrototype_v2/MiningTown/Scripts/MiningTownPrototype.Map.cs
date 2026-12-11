@@ -271,9 +271,10 @@ namespace MiningTown
 
         private void DrawMapSites(Rect map, bool expanded, ref MapHover hover)
         {
+            bool hasSupplyMap = saves.State.minecartRounds > 0;
             foreach (ValleySite site in ExpansionRules.Supplies)
             {
-                if (ExpansionRules.Has(saves.State, site.Id))
+                if ((!hasSupplyMap && site.Id != "tools") || ExpansionRules.Has(saves.State, site.Id))
                 {
                     continue;
                 }
@@ -432,7 +433,7 @@ namespace MiningTown
             }
             else if (state.gardenPromised)
             {
-                garden = "Buy beans at Mara’s counter.";
+                garden = "Pick up Nora’s seed envelope at Mara’s counter.";
             }
 
             FramedPanel(new Rect(915, 320, 340, 141), PanelInk);

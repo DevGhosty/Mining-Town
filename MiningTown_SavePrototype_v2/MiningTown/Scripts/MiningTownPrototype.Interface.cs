@@ -6,6 +6,7 @@ namespace MiningTown
     public sealed partial class MiningTownPrototype
     {
         private enum InterfaceScreen { Title, Playing, Paused }
+        private enum TitleChoice { None, Resume, NewGame, Continue }
 
         private static readonly Color Charcoal = new Color32(45, 49, 57, 255);
         private static readonly Color PanelInk = new Color32(33, 35, 38, 251);
@@ -27,8 +28,10 @@ namespace MiningTown
 #endif
         private Action pendingAction;
         private string pendingTitle;
+        private bool confirmSelected;
 
         private InterfaceScreen interfaceScreen = InterfaceScreen.Title;
+        private TitleChoice titleChoice;
         private bool hasSession;
         private bool showSettings;
         private bool showSaveTools;
@@ -140,6 +143,63 @@ namespace MiningTown
             }
         }
 
+        private void UpdateTitleMenuInput()
+        {
+            TitleChoice first = TitleChoice.NewGame;
+            if (hasSession)
+            {
+                first = TitleChoice.Resume;
+            }
+            TitleChoice last = TitleChoice.NewGame;
+            if (saves.HasLocalSave)
+            {
+                last = TitleChoice.Continue;
+            }
+
+            int direction = PrototypeInput.MenuDirectionPressed();
+            if (direction != 0)
+            {
+                TitleChoice next = titleChoice + direction;
+                if (next < first)
+                {
+                    next = first;
+                    if (direction < 0)
+                    {
+                        next = last;
+                    }
+                }
+                else if (next > last)
+                {
+                    next = first;
+                }
+                titleChoice = next;
+            }
+            if (PrototypeInput.MenuAcceptPressed())
+            {
+                if (titleChoice == TitleChoice.None)
+                {
+                    titleChoice = first;
+                }
+                ChooseTitleOption(titleChoice);
+            }
+        }
+
+        private void ChooseTitleOption(TitleChoice choice)
+        {
+            switch (choice)
+            {
+                case TitleChoice.Resume:
+                    ResumeGame();
+                    break;
+                case TitleChoice.NewGame:
+                    ConfirmIfDirty("Start a new game?", BeginNewGame);
+                    break;
+                case TitleChoice.Continue:
+                    ConfirmIfDirty("Load saved progress?", TryLoadFromTitle);
+                    break;
+            }
+        }
+
         private void DrawTitleMenu()
         {
             ScreenShade(0.39f);
@@ -151,9 +211,9 @@ namespace MiningTown
             float y = 330;
             if (hasSession)
             {
-                if (Button(new Rect(116, y, 403, 48), "Resume game", primaryButtonStyle))
+                if (Button(new Rect(116, y, 403, 48), "Resume game", primaryButtonStyle, titleChoice == TitleChoice.Resume))
                 {
-                    ResumeGame();
+                    ChooseTitleOption(TitleChoice.Resume);
                 }
                 y += 58;
             }
@@ -162,16 +222,17 @@ namespace MiningTown
             {
                 newGameStyle = buttonStyle;
             }
-            if (Button(new Rect(116, y, 403, 48), "New game", newGameStyle))
+            if (Button(new Rect(116, y, 403, 48), "New game", newGameStyle, titleChoice == TitleChoice.NewGame))
             {
-                ConfirmIfDirty("Start a new game?", BeginNewGame);
+                ChooseTitleOption(TitleChoice.NewGame);
             }
-            if (saves.HasLocalSave && Button(new Rect(116, y + 58, 403, 48), "Continue from save"))
+            if (saves.HasLocalSave && Button(new Rect(116, y + 58, 403, 48), "Continue from save",
+                focused: titleChoice == TitleChoice.Continue))
             {
-                ConfirmIfDirty("Load saved progress?", TryLoadFromTitle);
+                ChooseTitleOption(TitleChoice.Continue);
             }
 
-            string help = "WASD / arrows to move   ·   E to interact";
+            string help = "Tab / arrows to choose   ·   Enter to select\nWASD / arrows to move   ·   E to interact";
             if (titleStatus != null)
             {
                 help = titleStatus;
@@ -233,6 +294,7 @@ namespace MiningTown
             if (Button(new Rect(402, 450, 476, 49), "Main menu"))
             {
                 titleStatus = null;
+                titleChoice = TitleChoice.None;
                 interfaceScreen = InterfaceScreen.Title;
             }
 
@@ -368,7 +430,7 @@ namespace MiningTown
 #endif
         }
 
-        private bool Button(Rect rect, string caption, GUIStyle style = null)
+        private bool Button(Rect rect, string caption, GUIStyle style = null, bool focused = false)
         {
             if (style == null)
             {
@@ -398,6 +460,10 @@ namespace MiningTown
             }
             Panel(rect, border);
             Panel(new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4), face);
+            if (focused && GUI.enabled)
+            {
+                Panel(new Rect(rect.x + 5, rect.y + 5, 4, rect.height - 10), ink);
+            }
             style.normal.textColor = ink;
             style.hover.textColor = ink;
             style.active.textColor = ink;
@@ -458,18 +524,58 @@ namespace MiningTown
             FramedPanel(new Rect(330, 245, 620, 230), PanelInk);
             GUI.Label(new Rect(356, 270, 568, 42), pendingTitle, titleStyle);
             GUI.Label(new Rect(356, 320, 568, 65), "Unsaved progress in the current session will be lost.", textStyle);
-            if (Button(new Rect(356, 397, 274, 49), "Continue", primaryButtonStyle))
-            { Action action = pendingAction; pendingAction = null; action(); }
-            if (Button(new Rect(647, 397, 274, 49), "Cancel"))
+            if (Button(new Rect(356, 397, 274, 49), "Continue", primaryButtonStyle, confirmSelected))
+            {
+                AcceptConfirmation();
+            }
+            if (Button(new Rect(647, 397, 274, 49), "Cancel", focused: !confirmSelected))
             {
                 pendingAction = null;
             }
         }
 
+        private void UpdateConfirmationInput()
+        {
+            if (PrototypeInput.SkipCutscenePressed() ||
+                (interfaceScreen == InterfaceScreen.Paused && PrototypeInput.MenuPressed()))
+            {
+                pendingAction = null;
+                return;
+            }
+            if (PrototypeInput.MenuDirectionPressed() != 0)
+            {
+                confirmSelected = !confirmSelected;
+            }
+            if (PrototypeInput.MenuAcceptPressed())
+            {
+                if (confirmSelected)
+                {
+                    AcceptConfirmation();
+                }
+                else
+                {
+                    pendingAction = null;
+                }
+            }
+        }
+
+        private void AcceptConfirmation()
+        {
+            Action action = pendingAction;
+            pendingAction = null;
+            action();
+        }
+
         private void ConfirmIfDirty(string title, Action action)
         {
-            if (!saves.HasUnsavedChanges) { action(); return; }
-            pendingTitle = title; pendingAction = action;
+            if (!saves.HasUnsavedChanges)
+            {
+                action();
+                return;
+            }
+            pendingTitle = title;
+            pendingAction = action;
+            confirmSelected = false;
         }
 
         private void DrawGameplayInterface()

@@ -134,7 +134,12 @@ namespace MiningTown
                     WorldLabel(new Vector3(house.X, .1f, house.Z - 1.4f) + sceneCamera.transform.up * 4.95f, label);
                 }
             }
-            WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), saves.State.bridgeRepaired ? "BRIDGE OPEN" : "BROKEN BRIDGE - 12 wood");
+            string bridgeLabel = "BROKEN BRIDGE · Talk to Cal";
+            if (saves.State.bridgeRepaired)
+            {
+                bridgeLabel = "BRIDGE OPEN";
+            }
+            WorldLabel(new Vector3(WorldLayout.BridgeX, 1.8f, (WorldLayout.RiverSouth + WorldLayout.RiverNorth) / 2f), bridgeLabel);
             WorldLabel(new Vector3(WorldLayout.MineX, 4.5f, WorldLayout.MineDoorZ + 3), "OLD MINE / LUCKY MINECART");
             DrawValleyLabels();
             foreach (TownspersonProfile person in TownDialogue.People)

@@ -46,9 +46,9 @@ namespace MiningTown
 
         private void DrawStore()
         {
-            FramedPanel(new Rect(32,28,370,82), PanelInk);
-            GUI.Label(new Rect(50,39,345,35), "Mara's General Store", titleStyle);
-            GUI.Label(new Rect(50,78,342,23), "Wallet   " + TownEconomy.PrizeLabel(saves.State.coins) + "     /     Wood " + saves.State.wood, smallStyle);
+            FramedPanel(new Rect(32, 28, 465, 82), PanelInk);
+            GUI.Label(new Rect(50, 39, 430, 35), "Mara's General Store", titleStyle);
+            GUI.Label(new Rect(50, 78, 430, 23), "Wallet   " + TownEconomy.PrizeLabel(saves.State.coins) + "     /     Wood " + saves.State.wood, smallStyle);
             WorldLabel(townspeople[(int)Townsperson.Mara].transform.position + sceneCamera.transform.up * 1.95f, "MARA  /  COUNTER");
             FramedPanel(new Rect(32,616,1216,74), PanelInk);
             string prompt = NearCounter ? "[E] Talk to Mara at the counter" : NearShopDoor

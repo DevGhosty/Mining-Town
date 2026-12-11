@@ -98,7 +98,7 @@ namespace MiningTown
         private void DrawStock()
         {
             ScreenShade(.66f);
-            FramedPanel(new Rect(184,82,912,556), PanelInk);
+            FramedPanel(new Rect(184, 82, 912, 435), PanelInk);
             Panel(new Rect(184,82,912,4),MineGold);
             GUI.Label(new Rect(219,111,565,46),"Mara's General Store",titleStyle);
             GUI.Label(new Rect(219,164,670,31),"COUNTER STOCK     /     Wallet  " + TownEconomy.PrizeLabel(saves.State.coins), headingStyle);
@@ -120,14 +120,8 @@ namespace MiningTown
             {
                 saves.ChangeTown(TownAction.BuyAxe);
             }
-            for (int i=0; i<3; i++)
-            {
-                Rect slot = new Rect(219+i*286,401,270,77);
-                Panel(slot,new Color(.115f,.15f,.15f));
-                GUI.Label(slot, "???",tagStyle);
-            }
-            GUI.Label(new Rect(219,511,604,72), canBuy ? "Eli accepts fallen branches as the entry fee at the old mine." : reason, textStyle);
-            if (Button(new Rect(834, 535, 227, 54), "Back to Mara [Esc]"))
+            GUI.Label(new Rect(219, 411, 593, 72), canBuy ? "Eli accepts fallen branches as the entry fee at the old mine." : reason, textStyle);
+            if (Button(new Rect(834, 423, 227, 54), "Back to Mara [Esc]"))
             {
                 BackFromNpc();
             }

@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Callbacks;
 
 namespace MiningTown.Editor
 {
@@ -32,17 +33,35 @@ namespace MiningTown.Editor
             {
                 throw new BuildFailedException("Mining Town WebGL build failed: " + report.summary.result);
             }
+        }
 
-            // The default Unity template leaves browser save synchronization disabled.
-            string indexPath = Path.Combine(arguments[outputArgument], "index.html");
+        [PostProcessBuild]
+        private static void ConfigureWebPlayer(BuildTarget target, string outputPath)
+        {
+            if (target != BuildTarget.WebGL)
+            {
+                return;
+            }
+
+            string indexPath = Path.Combine(outputPath, "index.html");
             string index = File.ReadAllText(indexPath);
             const string saveSetting = "config.autoSyncPersistentDataPath = true;";
             string disabledSetting = "// " + saveSetting;
-            if (!index.Contains(disabledSetting))
+            const string fixedWidth = "fullscreenContainer.style.width = \"960px\";";
+            const string fixedHeight = "fullscreenContainer.style.height = \"600px\";";
+            if (!index.Contains(disabledSetting) || !index.Contains(fixedWidth) || !index.Contains(fixedHeight))
             {
-                throw new BuildFailedException("Check the save synchronization setting in the Unity WebGL template.");
+                throw new BuildFailedException("Check the save and sizing settings in the default Unity WebGL template.");
             }
-            File.WriteAllText(indexPath, index.Replace(disabledSetting, saveSetting));
+
+            // Fit the 960 × 600 frame to the window while leaving room for the 38 px footer.
+            const string fitWidth = "fullscreenContainer.style.width = \"min(960px, 100vw, calc((100dvh - 38px) * 1.6))\";";
+            const string aspectRatio = "fullscreenContainer.style.aspectRatio = \"8 / 5\";";
+            index = index.Replace(disabledSetting, saveSetting)
+                .Replace(fixedWidth, fitWidth)
+                .Replace(fixedHeight, aspectRatio)
+                .Replace("tabindex=\"-1\"", "tabindex=\"0\" aria-label=\"Mining Town game\"");
+            File.WriteAllText(indexPath, index);
         }
     }
 }
