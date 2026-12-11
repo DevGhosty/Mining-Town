@@ -14,6 +14,7 @@ namespace MiningTown
         public float playerX, playerY, playerZ, activePlaySeconds;
         public string savedAtUtc;
         public bool forestTrailCleared, powerRestored;
+        public bool chapterOneFinaleSeen;
         public bool gardenPromised, beanSeedsPurchased, beansPlanted, electedMayor;
         public int minecartRounds, minecartBestScore, minecartBestStreak, ruinsSurvey;
         public string minecartBestBanked, coins, minecartHeld;

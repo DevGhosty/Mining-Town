@@ -101,6 +101,10 @@ namespace MiningTown
                 }
                 return;
             }
+            if (UpdateChapterFinale())
+            {
+                return;
+            }
             bool escapeToPause = !mapOpen && conversation.Mode == NpcMode.Exploring
                 && PrototypeInput.SkipCutscenePressed();
             if (PrototypeInput.MenuPressed() || escapeToPause)
@@ -173,6 +177,11 @@ namespace MiningTown
             if (art != null)
             {
                 FadeRoofOverPlayer();
+            }
+            if (ChapterFinalePlaying)
+            {
+                FrameChapterFinale();
+                return;
             }
             if (ElectionPlaying) { FrameElection(); return; }
             if (conversation.Indoors)

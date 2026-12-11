@@ -63,6 +63,13 @@ namespace MiningTown
         public void RestorePower()
         { string message; bool changed = ExpansionRules.TryRestorePower(State, out message); FinishAction(changed, message); }
 
+        public void MarkChapterOneFinaleSeen()
+        {
+            State.chapterOneFinaleSeen = true;
+            HasUnsavedChanges = true;
+            Status = "Chapter One restored. You can keep exploring the valley.";
+        }
+
         public bool ChangeTown(TownAction action)
         {
             string message;

@@ -506,6 +506,10 @@ namespace MiningTown
             {
                 DrawOpening();
             }
+            else if (ChapterFinalePlaying)
+            {
+                DrawChapterFinale();
+            }
             else
             {
                 DrawGameplayInterface();
