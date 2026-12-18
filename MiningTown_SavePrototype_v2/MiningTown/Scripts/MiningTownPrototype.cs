@@ -12,6 +12,7 @@ namespace MiningTown
         private SaveManager saves;
         private static readonly Vector3 CameraOffset = new Vector3(0, 18f, -15f);
         private float gameplayCameraSize;
+        private readonly List<SceneryFootprint> outdoorScenery = new List<SceneryFootprint>();
 
         private void Start()
         {
@@ -46,10 +47,6 @@ namespace MiningTown
             FrameTitle();
             ReadAudioSettings();
             StartSoundscape();
-            gameplayEffects = gameObject.AddComponent<AudioSource>();
-            gameplayEffects.playOnAwake = false;
-            houseRepairCue = Resources.Load<AudioClip>("MiningTownAudio/HouseRepair");
-            bridgeRepairCue = Resources.Load<AudioClip>("MiningTownAudio/BridgeRepair");
         }
 
         private void Update()
@@ -157,7 +154,9 @@ namespace MiningTown
                 int steps = Mathf.Max(1, Mathf.CeilToInt(distance / 0.3f));
                 float step = distance / steps;
                 for (int i = 0; i < steps; i++)
-                    saves.MovePlayer(input.x * step, input.y * step);
+                {
+                    saves.MovePlayer(input.x * step, input.y * step, outdoorScenery);
+                }
             }
             player.position = StatePosition();
             if (PrototypeInput.InteractPressed())

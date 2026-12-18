@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MiningTown
@@ -6,7 +7,12 @@ namespace MiningTown
     {
         private AudioSource valleyAir, riverCurrent, mineDrips, storeRoom;
 
-        private AudioSource CreateSoundtrackSource(string clipName, bool loop)
+        private AudioSource introMusic, townMusic, arcadeMusic;
+        private AudioSource houseRepairSound, bridgeRepairSound, axeSound;
+        private AudioSource cartRevealSound, wheelTickSound, prizeWinSound, prizeEmptySound;
+        private readonly List<AudioSource> gameplayEffects = new List<AudioSource>();
+
+        private AudioSource CreateSoundSource(string clipName, bool loop, float volume)
         {
             var clip = Resources.Load<AudioClip>("MiningTownAudio/" + clipName);
             if (clip == null)
@@ -18,25 +24,38 @@ namespace MiningTown
             source.spatialBlend = 0f;
             source.clip = clip;
             source.loop = loop;
-            source.volume = 0f;
+            source.volume = volume;
             return source;
         }
 
-        private AudioSource introMusic;
-        private AudioSource townMusic;
-        private AudioSource arcadeMusic;
-        private AudioSource gameplayEffects;
-        private AudioClip houseRepairCue, bridgeRepairCue;
-
         private void StartSoundscape()
         {
-            valleyAir = CreateSoundtrackSource("ValleyAir", true);
-            riverCurrent = CreateSoundtrackSource("RiverCurrent", true);
-            mineDrips = CreateSoundtrackSource("MineDrips", true);
-            storeRoom = CreateSoundtrackSource("StoreRoom", true);
-            introMusic = CreateSoundtrackSource("Windswept", false);
-            townMusic = CreateSoundtrackSource("ASmallFireWillDo", true);
-            arcadeMusic = CreateSoundtrackSource("DeepHumidity", true);
+            valleyAir = CreateSoundSource("ValleyAir", true, 0f);
+            riverCurrent = CreateSoundSource("RiverCurrent", true, 0f);
+            mineDrips = CreateSoundSource("MineDrips", true, 0f);
+            storeRoom = CreateSoundSource("StoreRoom", true, 0f);
+            introMusic = CreateSoundSource("Windswept", false, 0f);
+            townMusic = CreateSoundSource("ASmallFireWillDo", true, 0f);
+            arcadeMusic = CreateSoundSource("DeepHumidity", true, 0f);
+
+            // Load short effects at startup so the first repair or cart reveal can play immediately.
+            houseRepairSound = CreateEffectSource("HouseRepair");
+            bridgeRepairSound = CreateEffectSource("BridgeRepair");
+            axeSound = CreateEffectSource("AxeStrike");
+            cartRevealSound = CreateEffectSource("CartReveal");
+            wheelTickSound = CreateEffectSource("WheelTick");
+            prizeWinSound = CreateEffectSource("PrizeWin");
+            prizeEmptySound = CreateEffectSource("PrizeEmpty");
+        }
+
+        private AudioSource CreateEffectSource(string clipName)
+        {
+            AudioSource source = CreateSoundSource(clipName, false, 1f);
+            if (source != null)
+            {
+                gameplayEffects.Add(source);
+            }
+            return source;
         }
 
         private void PlayOpeningMusic()
@@ -48,11 +67,19 @@ namespace MiningTown
             }
         }
 
-        private void PlayGameplayEffect(AudioClip clip)
+        private void PlayGameplayEffect(AudioSource source)
         {
-            if (clip != null && effectsEnabled)
+            if (source != null && effectsEnabled)
             {
-                gameplayEffects.PlayOneShot(clip, .65f);
+                source.Play();
+            }
+        }
+
+        private void StopGameplayEffects()
+        {
+            foreach (AudioSource source in gameplayEffects)
+            {
+                source.Stop();
             }
         }
 
@@ -87,7 +114,7 @@ namespace MiningTown
             {
                 if (minecartOpen)
                 {
-                    arcadeVolume = .36f;
+                    arcadeVolume = .18f;
                 }
                 else
                 {
@@ -152,10 +179,35 @@ namespace MiningTown
             bool outside = !conversation.Indoors;
             float forestLevel = position.x < -22f || position.z > 40f ? .86f : .66f;
             float air = outside ? forestLevel * (1 - .50f * riverLevel) * (1 - .52f * portalLevel) : 0;
-            SetAmbienceLevel(valleyAir, openingActive ? air * .55f : air);
-            SetAmbienceLevel(riverCurrent, outside ? .78f * riverLevel : 0);
-            SetAmbienceLevel(mineDrips, conversation.InMine ? .88f : outside ? .38f * portalLevel : 0);
-            SetAmbienceLevel(storeRoom, conversation.InStore ? .76f : 0);
+            float airVolume = air * .5f;
+            if (openingActive)
+            {
+                airVolume *= .55f;
+            }
+            float riverVolume = 0f;
+            float mineLevel = 0f;
+            float storeVolume = 0f;
+            if (outside)
+            {
+                riverVolume = .42f * riverLevel;
+                mineLevel = .20f * portalLevel;
+            }
+            else if (conversation.InMine)
+            {
+                mineLevel = .45f;
+            }
+            else if (conversation.InStore)
+            {
+                storeVolume = .40f;
+            }
+            if (minecartOpen)
+            {
+                mineLevel *= .35f;
+            }
+            SetAmbienceLevel(valleyAir, airVolume);
+            SetAmbienceLevel(riverCurrent, riverVolume);
+            SetAmbienceLevel(mineDrips, mineLevel);
+            SetAmbienceLevel(storeRoom, storeVolume);
         }
 
         private static void SetAmbienceLevel(AudioSource source, float level)
@@ -164,8 +216,14 @@ namespace MiningTown
             {
                 return;
             }
+            if (level <= .001f)
+            {
+                FadeAmbienceToSilence(source);
+                return;
+            }
             if (!source.isPlaying && source.clip.loadState == AudioDataLoadState.Loaded)
             {
+                source.volume = 0f;
                 source.Play();
             }
             source.volume = Mathf.Lerp(source.volume, level, 1f - Mathf.Exp(-2f * Time.unscaledDeltaTime));

@@ -25,8 +25,8 @@ namespace MiningTown
                 {
                     continue;
                 }
-                ResourcePoint p = WorldLayout.Resources[i];
-                float distance = Distance(p.X, p.Z);
+                Vector3 p = bundles[i].transform.position;
+                float distance = Distance(p.x, p.z);
                 if (distance < best)
                 {
                     best = distance;
@@ -125,7 +125,7 @@ namespace MiningTown
             {
                 return false;
             }
-            PlayGameplayEffect(houseRepairCue);
+            PlayGameplayEffect(houseRepairSound);
             return true;
         }
 
@@ -137,7 +137,7 @@ namespace MiningTown
             {
                 return false;
             }
-            PlayGameplayEffect(bridgeRepairCue);
+            PlayGameplayEffect(bridgeRepairSound);
             return true;
         }
 
@@ -149,7 +149,7 @@ namespace MiningTown
             {
                 return false;
             }
-            PlayGameplayEffect(houseRepairCue);
+            PlayGameplayEffect(houseRepairSound);
             return true;
         }
     }

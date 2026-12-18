@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MiningTown
@@ -264,6 +265,29 @@ namespace MiningTown
 
         private bool NearCounter { get { return shopWalk.y >= -.1f && Mathf.Abs(shopWalk.x) < 2.2f; } }
         private bool NearShopDoor { get { return shopWalk.y <= -1.85f && Mathf.Abs(shopWalk.x) < 1.35f; } }
+        private readonly List<SceneryFootprint> shopScenery = new List<SceneryFootprint>();
+        private static readonly Rect ShopWalkArea = Rect.MinMaxRect(-3.8f, -2.95f, 3.8f, .55f);
+
+        private void MoveInside(ref Vector2 walk, Vector3 center, Rect area, List<SceneryFootprint> scenery)
+        {
+            Vector2 move = PrototypeInput.Movement();
+            float step = 4.2f * Mathf.Min(Time.deltaTime, .05f);
+            float x = Mathf.Clamp(walk.x + move.x * step, area.xMin, area.xMax);
+            if (!SceneryFootprint.BlocksStep(scenery, walk.x, walk.y, x, walk.y))
+            {
+                walk.x = x;
+            }
+            float z = Mathf.Clamp(walk.y + move.y * step, area.yMin, area.yMax);
+            if (!SceneryFootprint.BlocksStep(scenery, walk.x, walk.y, walk.x, z))
+            {
+                walk.y = z;
+            }
+            player.position = center + new Vector3(walk.x, 1, walk.y);
+            if (move.sqrMagnitude > 0)
+            {
+                recentActionAt = Time.unscaledTime;
+            }
+        }
 
         private void UseStore()
         {
@@ -306,16 +330,7 @@ namespace MiningTown
             }
             else if (conversation.Mode == NpcMode.InsideMine)
             {
-                Vector2 move = PrototypeInput.Movement();
-                float step = 4.2f * Mathf.Min(Time.deltaTime, .05f);
-                mineWalk.x = Mathf.Clamp(mineWalk.x + move.x * step, -5.45f, 5.45f);
-                mineWalk.y = Mathf.Clamp(mineWalk.y + move.y * step, -3.75f, .69f);
-                player.position = mineCenter + new Vector3(mineWalk.x, 1, mineWalk.y);
-                if (move.sqrMagnitude > 0)
-                {
-                    recentActionAt = Time.unscaledTime;
-                }
-
+                MoveInside(ref mineWalk, mineCenter, MineWalkArea, mineScenery);
                 if (PrototypeInput.InteractPressed())
                 {
                     UseMineLanding();
@@ -323,16 +338,7 @@ namespace MiningTown
             }
             else if (conversation.Mode == NpcMode.InsideStore)
             {
-                Vector2 move = PrototypeInput.Movement();
-                float step = 4.2f * Mathf.Min(Time.deltaTime, .05f);
-                shopWalk.x = Mathf.Clamp(shopWalk.x + move.x * step, -3.8f, 3.8f);
-                shopWalk.y = Mathf.Clamp(shopWalk.y + move.y * step, -2.95f, .55f);
-                player.position = shopCenter + new Vector3(shopWalk.x, 1, shopWalk.y);
-                if (move.sqrMagnitude > 0)
-                {
-                    recentActionAt = Time.unscaledTime;
-                }
-
+                MoveInside(ref shopWalk, shopCenter, ShopWalkArea, shopScenery);
                 if (PrototypeInput.InteractPressed())
                 {
                     UseStore();

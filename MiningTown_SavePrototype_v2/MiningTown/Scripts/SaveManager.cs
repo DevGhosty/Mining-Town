@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -123,7 +124,12 @@ namespace MiningTown
 
         public void MovePlayer(float dx, float dz)
         {
-            if (GameRules.TryMove(State, dx, dz))
+            MovePlayer(dx, dz, Array.Empty<SceneryFootprint>());
+        }
+
+        internal void MovePlayer(float dx, float dz, IReadOnlyList<SceneryFootprint> scenery)
+        {
+            if (GameRules.TryMove(State, dx, dz, scenery))
             {
                 HasUnsavedChanges = true;
             }

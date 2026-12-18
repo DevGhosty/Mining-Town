@@ -11,7 +11,6 @@ namespace MiningTown
         private Coroutine chopMotion;
         private int fallingTree = -1;
         private float nextWindfallCheck;
-        private AudioClip axeCue;
 
         private void BuildForestry()
         {
@@ -39,7 +38,7 @@ namespace MiningTown
                 float height = 5.55f + i % 3 * .27f;
                 if (art != null)
                 {
-                    DrawTree(standing, root.position, i % 3 != 2, height);
+                    DrawTree(standing, root.position, i % 3 != 2, height, solidTrunk: false);
                     Picture("Blaze", standing, root.position + sceneCamera.transform.up * .67f - Vector3.forward * .13f, .40f);
                     Picture("Stump", stump, root.position + Vector3.up * .065f, 1.5f);
                 }
@@ -62,7 +61,6 @@ namespace MiningTown
                 Shape("Head", PrimitiveType.Cube, new Vector3(.12f, .67f, 0), new Vector3(.35f, .22f, .1f), slate, swingAxe.transform);
             }
             swingAxe.SetActive(false);
-            axeCue = Resources.Load<AudioClip>("MiningTownAudio/AxeStrike");
         }
 
         private void MakeStick(Transform root, Vector3 center, float yaw, float length)
@@ -71,11 +69,33 @@ namespace MiningTown
             stick.transform.localRotation = Quaternion.Euler(0,yaw,0);
         }
 
-        private void RefreshWoodland()
+        private void RefreshWoodland(bool sessionChanged = false)
         {
+            SaveData state = saves.State;
             long now = TownEconomy.Now;
             for (int i = 0; i < bundles.Count; i++)
-                bundles[i].SetActive(TownEconomy.BranchAvailable(saves.State, i, now));
+            {
+                int patch = System.Array.IndexOf(TownEconomy.WindfallIds, i);
+                if (patch < 0)
+                {
+                    bundles[i].SetActive(!state.collectedWoodIds.Contains(i));
+                }
+                else if (!state.collectedWoodIds.Contains(i))
+                {
+                    ResourcePoint original = WorldLayout.Resources[i];
+                    GameObject bundle = bundles[i];
+                    bundle.transform.position = new Vector3(original.X, bundle.transform.position.y, original.Z);
+                    bundle.SetActive(true);
+                }
+                else if (sessionChanged || state.windfallReadyAt[patch] > now)
+                {
+                    bundles[i].SetActive(false);
+                }
+            }
+            if (sessionChanged)
+            {
+                GrowReadyBranches(now, loading: true);
+            }
             for (int i = 0; i < timberCrowns.Length; i++)
             {
                 if (i == fallingTree)
@@ -95,12 +115,80 @@ namespace MiningTown
                 return;
             }
             nextWindfallCheck = Time.unscaledTime + .5f;
-            long now = TownEconomy.Now;
-            foreach (int id in TownEconomy.WindfallIds)
-                if (!bundles[id].activeSelf && TownEconomy.BranchAvailable(saves.State, id, now))
+            GrowReadyBranches(TownEconomy.Now, loading: false);
+        }
+
+        private void GrowReadyBranches(long now, bool loading)
+        {
+            for (int patch = 0; patch < TownEconomy.WindfallIds.Length; patch++)
+            {
+                int id = TownEconomy.WindfallIds[patch];
+                GameObject bundle = bundles[id];
+                if (bundle.activeSelf || !TownEconomy.BranchAvailable(saves.State, id, now))
                 {
-                    bundles[id].SetActive(true);
+                    continue;
                 }
+                Vector3 position = WindfallPosition(id, saves.State.windfallReadyAt[patch]);
+                position.y = bundle.transform.position.y;
+                Vector3 view = sceneCamera.WorldToViewportPoint(position);
+                if (!loading && view.z > 0 && view.x > -.08f && view.x < 1.08f && view.y > -.08f && view.y < 1.08f)
+                {
+                    continue;
+                }
+                bundle.transform.position = position;
+                bundle.SetActive(true);
+            }
+        }
+
+        private Vector3 WindfallPosition(int id, long returnTime)
+        {
+            ResourcePoint original = WorldLayout.Resources[id];
+            Vector3 origin = new Vector3(original.X, 0, original.Z);
+            // The saved return time also seeds the location, so reloading does not move a bundle.
+            var random = new System.Random(returnTime.GetHashCode() ^ id);
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                float angle = (float)random.NextDouble() * 2f * Mathf.PI;
+                float distance = 1.5f + (float)random.NextDouble() * 3.2f;
+                Vector3 candidate = origin + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * distance;
+                bool sameBank = (candidate.z > WorldLayout.RiverNorth) == (origin.z > WorldLayout.RiverNorth);
+                bool behindTrail = candidate.x < -32f && candidate.z < WorldLayout.RiverSouth;
+                if (!sameBank || behindTrail || !WorldLayout.IsWalkable(candidate.x, candidate.z, false) || IsOnRoad(candidate))
+                {
+                    continue;
+                }
+                if (WindfallHasRoom(candidate))
+                {
+                    return candidate;
+                }
+            }
+            return origin;
+        }
+
+        private bool WindfallHasRoom(Vector3 candidate)
+        {
+            foreach (SceneryFootprint footprint in outdoorScenery)
+            {
+                if (footprint.Contains(candidate.x, candidate.z))
+                {
+                    return false;
+                }
+            }
+            foreach (ResourcePoint resource in WorldLayout.Resources)
+            {
+                if ((candidate - new Vector3(resource.X, 0, resource.Z)).sqrMagnitude < 1.21f)
+                {
+                    return false;
+                }
+            }
+            foreach (ResourcePoint tree in TownEconomy.TimberTrees)
+            {
+                if ((candidate - new Vector3(tree.X, 0, tree.Z)).sqrMagnitude < 1.21f)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private void ConsiderTrees(ref Target target, ref float best)
@@ -133,7 +221,7 @@ namespace MiningTown
             {
                 return;
             }
-            PlayGameplayEffect(axeCue);
+            PlayGameplayEffect(axeSound);
             fallingTree = id;
             chopMotion = StartCoroutine(ShowFelling(id));
         }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MiningTown
@@ -7,6 +8,8 @@ namespace MiningTown
         private GameObject mineInterior, counterAxe;
         private Vector3 mineCenter;
         private Vector2 mineWalk;
+        private readonly List<SceneryFootprint> mineScenery = new List<SceneryFootprint>();
+        private static readonly Rect MineWalkArea = Rect.MinMaxRect(-5.45f, -3.75f, 5.45f, 2.75f);
         private static readonly Vector3 EliAtLanding = new Vector3(.85f,.08f,1.64f);
 
         private void BuildMineLanding()
@@ -37,15 +40,31 @@ namespace MiningTown
             for (int side = -1; side <= 1; side += 2)
                 Shape("Cart rail", PrimitiveType.Cube, new Vector3(-2.1f+side*.54f,.095f,0),new Vector3(.10f,.10f,8.0f),slate,room);
             Shape("Threshold", PrimitiveType.Cube, new Vector3(0,.035f,-3.7f), new Vector3(2.15f,.07f,.54f),timber,room);
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 cart = new Vector3(-3.38f + i * 1.50f, .07f, 1.95f);
+                if (art != null)
+                {
+                    Picture("OreCart", room, mineCenter + cart, 1.46f);
+                }
+                else
+                {
+                    Shape("Ore cart", PrimitiveType.Cube, new Vector3(cart.x, .60f, cart.z),
+                        new Vector3(1.22f, .86f, 1.02f), slate, room);
+                }
+                mineScenery.Add(new SceneryFootprint(cart.x, cart.z, .76f, .64f));
+            }
             if (art != null)
             {
                 Picture("MineGallery",room,mineCenter+new Vector3(0,.06f,3.82f),13.7f,5.25f);
-                for (int i=0; i<3; i++)
-                    Picture("OreCart",room,mineCenter+new Vector3(-3.38f+i*1.50f,.07f,1.95f),1.46f);
                 Picture("Crates",room,mineCenter+new Vector3(4.56f,.06f,1.26f),1.52f);
                 Picture("Boulders",room,mineCenter+new Vector3(-5.15f,.05f,1.4f),2.22f);
                 Picture("LampLit",room,mineCenter+new Vector3(2.35f,.06f,1.95f),.92f,2.25f);
                 Picture("Barrel",room,mineCenter+new Vector3(5.51f,.05f,.66f),.85f);
+                mineScenery.Add(new SceneryFootprint(4.56f, 1.26f, .77f, .51f));
+                mineScenery.Add(new SceneryFootprint(-5.15f, 1.4f, .93f, .59f));
+                mineScenery.Add(new SceneryFootprint(2.35f, 1.95f, .30f, .30f));
+                mineScenery.Add(new SceneryFootprint(5.51f, .66f, .47f, .43f));
                 counterAxe = Picture("FellingAxe",shopInterior.transform,
                     shopCenter + new Vector3(-1.16f,.08f,1.00f) + sceneCamera.transform.up * 1.26f,.83f).gameObject;
                 counterAxe.GetComponent<SpriteRenderer>().sortingOrder = 2;
@@ -53,8 +72,6 @@ namespace MiningTown
             else
             {
                 Shape("Stone face",PrimitiveType.Cube,new Vector3(0,1.22f,4),new Vector3(13.6f,2.55f,.7f),stone,room);
-                for (int i=0; i<3; i++)
-                    Shape("Ore cart",PrimitiveType.Cube,new Vector3(-3.38f+i*1.50f,.60f,1.95f),new Vector3(1.22f,.86f,1.02f),slate,room);
                 counterAxe = Group("Felling axe on counter",shopInterior.transform);
                 counterAxe.transform.localPosition = new Vector3(-1.16f,1.16f,1.25f);
                 Shape("Haft",PrimitiveType.Cube,Vector3.zero,new Vector3(.1f,.1f,.72f),timber,counterAxe.transform);

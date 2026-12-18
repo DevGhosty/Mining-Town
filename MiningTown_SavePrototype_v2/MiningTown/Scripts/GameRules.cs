@@ -38,7 +38,7 @@ namespace MiningTown
             }
             if (patch >= 0)
             {
-                state.windfallReadyAt[patch] = now + TownEconomy.BranchReturnSeconds;
+                state.windfallReadyAt[patch] = TownEconomy.ScheduleBranchReturn(now);
             }
             state.wood += WoodPerNode;
             message = "Picked up fallen branches. +2 wood.";
@@ -102,6 +102,11 @@ namespace MiningTown
 
         public static bool TryMove(SaveData state, float dx, float dz)
         {
+            return TryMove(state, dx, dz, Array.Empty<SceneryFootprint>());
+        }
+
+        internal static bool TryMove(SaveData state, float dx, float dz, IReadOnlyList<SceneryFootprint> scenery)
+        {
             if (!WorldLayout.Finite(dx) || !WorldLayout.Finite(dz))
             {
                 return false;
@@ -109,11 +114,13 @@ namespace MiningTown
             dx = Math.Max(-0.3f, Math.Min(0.3f, dx));
             dz = Math.Max(-0.3f, Math.Min(0.3f, dz));
             float x = state.playerX, z = state.playerZ;
-            if (WorldLayout.IsWalkable(x + dx, z, state) && !HitsTimber(x, z, x + dx, z, state))
+            if (dx != 0 && WorldLayout.IsWalkable(x + dx, z, state)
+                && !HitsTimber(x, z, x + dx, z, state) && !SceneryFootprint.BlocksStep(scenery, x, z, x + dx, z))
             {
                 x += dx;
             }
-            if (WorldLayout.IsWalkable(x, z + dz, state) && !HitsTimber(x, z, x, z + dz, state))
+            if (dz != 0 && WorldLayout.IsWalkable(x, z + dz, state)
+                && !HitsTimber(x, z, x, z + dz, state) && !SceneryFootprint.BlocksStep(scenery, x, z, x, z + dz))
             {
                 z += dz;
             }
