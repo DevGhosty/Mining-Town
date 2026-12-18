@@ -25,8 +25,8 @@ namespace MiningTown
                 {
                     continue;
                 }
-                ResourcePoint p = WorldLayout.Resources[i];
-                float distance = Distance(p.X, p.Z);
+                Vector3 p = bundles[i].transform.position;
+                float distance = Distance(p.x, p.z);
                 if (distance < best)
                 {
                     best = distance;

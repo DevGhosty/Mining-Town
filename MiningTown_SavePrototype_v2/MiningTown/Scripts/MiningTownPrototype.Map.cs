@@ -211,8 +211,8 @@ namespace MiningTown
                 {
                     continue;
                 }
-                ResourcePoint wood = WorldLayout.Resources[id];
-                Vector2 point = MiniPoint(map, wood.X, wood.Z);
+                Vector3 wood = bundles[id].transform.position;
+                Vector2 point = MiniPoint(map, wood.x, wood.z);
                 if (expanded)
                 {
                     DrawMapMarker(MapIcon.Wood, point, 10, "Wood bundle", true, ref hover);

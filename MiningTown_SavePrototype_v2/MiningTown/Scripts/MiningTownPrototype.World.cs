@@ -158,7 +158,8 @@ namespace MiningTown
 
         private void RefreshWorld()
         {
-            if (observedSession != saves.State)
+            bool sessionChanged = observedSession != saves.State;
+            if (sessionChanged)
             {
                 if (conversation.Indoors || ElectionPlaying)
                 {
@@ -177,7 +178,7 @@ namespace MiningTown
             {
                 player.position = StatePosition();
             }
-            RefreshWoodland();
+            RefreshWoodland(sessionChanged);
             foreach (HouseView house in houses)
             {
                 bool repaired = saves.State.repairedBuildingIds.Contains(house.Definition.Id);
@@ -282,6 +283,7 @@ namespace MiningTown
             }
             Shape("Tree trunk", PrimitiveType.Cylinder, new Vector3(x, 0.65f, z), new Vector3(0.3f, 0.65f, 0.3f), timber);
             Shape("Tree canopy", PrimitiveType.Sphere, new Vector3(x, 2.1f, z), new Vector3(2, 2.5f, 2), foliage);
+            BlockOutdoorScenery(new Vector3(x, 0, z), .34f, .34f);
         }
 
         private void BuildHouse(BuildingDefinition definition, int index)

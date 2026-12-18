@@ -11,6 +11,11 @@ namespace MiningTown
         private TownArtAtlas art;
         private readonly List<SpriteRenderer> lanternPictures = new List<SpriteRenderer>();
 
+        private void BlockOutdoorScenery(Vector3 foot, float halfWidth, float halfDepth)
+        {
+            outdoorScenery.Add(new SceneryFootprint(foot.x, foot.z, halfWidth, halfDepth));
+        }
+
         private SpriteRenderer Picture(string key, Transform parent, Vector3 foot, float width,
             float height = 0f, bool mirror = false)
         {
@@ -84,8 +89,12 @@ namespace MiningTown
             DressStore();
             Transform square = Group("Main Street bulletin board").transform;
             Picture("Noticeboard",square,new Vector3(-3.85f,.07f,1.25f),1.84f);
-            Picture("Fence",square,new Vector3(-6.0f,.07f,1.68f),2.12f);
-            Picture("Crates",square,new Vector3(-6.65f,.07f,.95f),1.03f);
+            Vector3 squareFence = new Vector3(-6f, .07f, 1.68f);
+            Picture("Fence", square, squareFence, 2.12f);
+            BlockOutdoorScenery(squareFence, 1.05f, .25f);
+            Vector3 squareCrates = new Vector3(-6.65f, .07f, .95f);
+            Picture("Crates", square, squareCrates, 1.03f);
+            BlockOutdoorScenery(squareCrates, .54f, .39f);
             Picture("MeadowFlowers",square,new Vector3(-4.72f,.07f,.99f),.76f);
             Picture("Boulders",square,new Vector3(-9f,.07f,.18f),.93f);
             DrawTree(square,new Vector3(-6.8f,0,5.9f),false,3.6f);
@@ -127,7 +136,9 @@ namespace MiningTown
                 GroundPicture("LimestoneSteps",house.Restored.transform,foot + new Vector3(0,.01f,-.92f),1.48f,1.58f,-12);
             }
 
-            Picture("Fence", root, root.TransformPoint(new Vector3(-3.25f,.07f,.30f)), 2.05f);
+            Vector3 fence = root.TransformPoint(new Vector3(-3.25f, .07f, .30f));
+            Picture("Fence", root, fence, 2.05f);
+            BlockOutdoorScenery(fence, 1.03f, .25f);
             Picture("MeadowFlowers", root, root.TransformPoint(new Vector3(-2.7f,.07f,-.35f)), .85f);
             Picture("Sedge", root, root.TransformPoint(new Vector3(2.65f,.065f,.35f)), .86f);
             if (house.Id == "station" || house.Id == "pump")
@@ -140,7 +151,9 @@ namespace MiningTown
             }
             if (house.Id == "store" || house.Id == "depot" || house.Id == "workshop")
             {
-                Picture("Crates", root, root.TransformPoint(new Vector3(-2.7f, .07f, -1.65f)), 1.28f);
+                Vector3 crates = root.TransformPoint(new Vector3(-2.7f, .07f, -1.65f));
+                Picture("Crates", root, crates, 1.28f);
+                BlockOutdoorScenery(crates, .64f, .44f);
             }
             if (house.Id == "forester")
             {
@@ -150,13 +163,18 @@ namespace MiningTown
             DrawTree(root, root.TransformPoint(new Vector3(3.35f,0,2.8f)), house.Id == "cottage", 3.22f);
         }
 
-        private void DrawTree(Transform parent, Vector3 point, bool broadleaf, float height)
+        private void DrawTree(Transform parent, Vector3 point, bool broadleaf, float height, bool solidTrunk = true)
         {
             string key = broadleaf ? "Oak" : "Fir";
             Sprite tree = art[key];
             float width = height * tree.bounds.size.x / tree.bounds.size.y;
             GroundPicture("GroundShadow", parent, point + new Vector3(.19f,.059f,.15f), width*.86f, width*.43f, -16);
             Picture(key, parent, point + Vector3.up*.072f, width, height, point.x + point.z > 0f);
+            if (solidTrunk)
+            {
+                float trunk = Mathf.Clamp(width * .16f, .34f, .62f);
+                BlockOutdoorScenery(point, trunk, trunk * .85f);
+            }
         }
 
         private void BuildIllustratedLamp(float x, float z)
@@ -229,9 +247,15 @@ namespace MiningTown
             DrawTree(mine,new Vector3(x-2.68f,0,z+5.63f),false,3.65f);
             DrawTree(mine,new Vector3(x+2.72f,0,z+6.05f),false,4.2f);
             Picture("MinePortal", mine, new Vector3(x,.07f,z), WorldLayout.MineHalfWidth * 2.07f);
-            Picture("Boulders", mine, new Vector3(x-4.15f,.07f,z+1.1f), 2.7f);
-            Picture("Boulders", mine, new Vector3(x+4.42f,.07f,z+2.35f), 3.1f, 0, true);
-            Picture("OreCart", mine, new Vector3(x+3.17f,.07f,z-.63f), 1.4f);
+            Vector3 westBoulders = new Vector3(x - 4.15f, .07f, z + 1.1f);
+            Vector3 eastBoulders = new Vector3(x + 4.42f, .07f, z + 2.35f);
+            Vector3 cart = new Vector3(x + 3.17f, .07f, z - .63f);
+            Picture("Boulders", mine, westBoulders, 2.7f);
+            Picture("Boulders", mine, eastBoulders, 3.1f, 0, true);
+            Picture("OreCart", mine, cart, 1.4f);
+            BlockOutdoorScenery(westBoulders, 1.04f, .62f);
+            BlockOutdoorScenery(eastBoulders, 1.17f, .65f);
+            BlockOutdoorScenery(cart, .76f, .55f);
             Picture("LampLit", mine, new Vector3(x-2.2f,.07f,z-.52f), .76f, 1.88f);
             GroundPicture("LampPool", mine, new Vector3(x-1.6f,.095f,z-.99f), 2.65f, 1.95f, -13);
         }
@@ -257,6 +281,8 @@ namespace MiningTown
             Picture("BeanPacket", shopSeedPacket.transform, packet, .53f).sortingOrder = 1;
             Picture("Barrel", room, shopCenter + new Vector3(-3.65f,.07f,-.05f), .87f);
             Picture("Crates", room, shopCenter + new Vector3(3.60f,.07f,-.22f), 1.06f);
+            shopScenery.Add(new SceneryFootprint(-3.65f, -.05f, .46f, .40f));
+            shopScenery.Add(new SceneryFootprint(3.60f, -.22f, .56f, .40f));
         }
 
         private void PlantRoadVerges()

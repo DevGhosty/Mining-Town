@@ -10,8 +10,10 @@ namespace MiningTown
         public const int EntryWood = 2;
         public const int AxePrice = 6;
         public const int TimberYield = 20;
-        public const int BranchReturnSeconds = 60;
+        public const int MinimumBranchReturnSeconds = 45;
+        public const int MaximumBranchReturnSeconds = 90;
         public static readonly int[] WindfallIds = { 0, 28, 43 };
+        private static readonly Random BranchRandom = new Random();
         public static readonly ResourcePoint[] TimberTrees =
         {
             new ResourcePoint(-10.5f, -23f), new ResourcePoint(-10f, -5.2f),
@@ -55,6 +57,11 @@ namespace MiningTown
             }
             int patch = Array.IndexOf(WindfallIds, id);
             return patch >= 0 && s.windfallReadyAt[patch] <= now;
+        }
+
+        public static long ScheduleBranchReturn(long now)
+        {
+            return now + BranchRandom.Next(MinimumBranchReturnSeconds, MaximumBranchReturnSeconds + 1);
         }
 
         public static bool Reachable(ResourcePoint point, SaveData s)

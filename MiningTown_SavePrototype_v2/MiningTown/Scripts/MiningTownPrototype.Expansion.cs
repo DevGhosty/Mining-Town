@@ -101,8 +101,12 @@ namespace MiningTown
             }
             for (int i = 0; i < 5; i++)
             {
-                Shape("Freight crate", PrimitiveType.Cube, new Vector3(45 + (i % 2) * 1.2f, 0.45f, -9 + i * 1.1f), new Vector3(0.9f, 0.9f, 0.9f), timber);
-                Shape("Old rail cart", PrimitiveType.Cube, new Vector3(25, 0.6f, 33 + i * 2.1f), new Vector3(1.3f, 0.8f, 1.5f), slate);
+                Vector3 crate = new Vector3(45 + (i % 2) * 1.2f, .45f, -9 + i * 1.1f);
+                Vector3 cart = new Vector3(25, .6f, 33 + i * 2.1f);
+                Shape("Freight crate", PrimitiveType.Cube, crate, new Vector3(.9f, .9f, .9f), timber);
+                Shape("Old rail cart", PrimitiveType.Cube, cart, new Vector3(1.3f, .8f, 1.5f), slate);
+                BlockOutdoorScenery(crate, .64f, .52f);
+                BlockOutdoorScenery(cart, .77f, .80f);
             }
 
             forestBarrier = Group("Fallen timber blocking the western trail");
@@ -280,7 +284,8 @@ namespace MiningTown
             float nearest = float.MaxValue; ResourcePoint chosen = new ResourcePoint(x, z);
             foreach (int id in RemainingWood())
             {
-                ResourcePoint p = WorldLayout.Resources[id];
+                Vector3 position = bundles[id].transform.position;
+                ResourcePoint p = new ResourcePoint(position.x, position.z);
                 if ((!saves.State.bridgeRepaired && p.Z > WorldLayout.RiverNorth) || !WorldLayout.IsWalkable(p.X, p.Z, saves.State))
                 {
                     continue;
