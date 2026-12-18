@@ -125,7 +125,7 @@ namespace MiningTown
             {
                 return false;
             }
-            PlayGameplayEffect(houseRepairCue);
+            PlayGameplayEffect(houseRepairSound);
             return true;
         }
 
@@ -137,7 +137,7 @@ namespace MiningTown
             {
                 return false;
             }
-            PlayGameplayEffect(bridgeRepairCue);
+            PlayGameplayEffect(bridgeRepairSound);
             return true;
         }
 
@@ -149,7 +149,7 @@ namespace MiningTown
             {
                 return false;
             }
-            PlayGameplayEffect(houseRepairCue);
+            PlayGameplayEffect(houseRepairSound);
             return true;
         }
     }

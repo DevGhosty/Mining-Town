@@ -46,10 +46,6 @@ namespace MiningTown
             FrameTitle();
             ReadAudioSettings();
             StartSoundscape();
-            gameplayEffects = gameObject.AddComponent<AudioSource>();
-            gameplayEffects.playOnAwake = false;
-            houseRepairCue = Resources.Load<AudioClip>("MiningTownAudio/HouseRepair");
-            bridgeRepairCue = Resources.Load<AudioClip>("MiningTownAudio/BridgeRepair");
         }
 
         private void Update()

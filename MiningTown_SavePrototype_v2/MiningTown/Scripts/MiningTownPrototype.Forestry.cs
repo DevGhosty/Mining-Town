@@ -11,7 +11,6 @@ namespace MiningTown
         private Coroutine chopMotion;
         private int fallingTree = -1;
         private float nextWindfallCheck;
-        private AudioClip axeCue;
 
         private void BuildForestry()
         {
@@ -62,7 +61,6 @@ namespace MiningTown
                 Shape("Head", PrimitiveType.Cube, new Vector3(.12f, .67f, 0), new Vector3(.35f, .22f, .1f), slate, swingAxe.transform);
             }
             swingAxe.SetActive(false);
-            axeCue = Resources.Load<AudioClip>("MiningTownAudio/AxeStrike");
         }
 
         private void MakeStick(Transform root, Vector3 center, float yaw, float length)
@@ -133,7 +131,7 @@ namespace MiningTown
             {
                 return;
             }
-            PlayGameplayEffect(axeCue);
+            PlayGameplayEffect(axeSound);
             fallingTree = id;
             chopMotion = StartCoroutine(ShowFelling(id));
         }

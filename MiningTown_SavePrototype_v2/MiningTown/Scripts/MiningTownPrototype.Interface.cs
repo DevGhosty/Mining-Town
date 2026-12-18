@@ -296,6 +296,7 @@ namespace MiningTown
                 titleStatus = null;
                 titleChoice = TitleChoice.None;
                 interfaceScreen = InterfaceScreen.Title;
+                StopGameplayEffects();
             }
 
             string status = saves.Status;
@@ -341,7 +342,7 @@ namespace MiningTown
             PlayerPrefs.Save();
             if (!effectsEnabled)
             {
-                gameplayEffects.Stop();
+                StopGameplayEffects();
             }
         }
 

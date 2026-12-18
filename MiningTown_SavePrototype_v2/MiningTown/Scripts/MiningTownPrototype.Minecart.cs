@@ -6,18 +6,15 @@ namespace MiningTown
     {
         private enum MinecartPhase { PickCart, TakeOrDouble, Spinning, Result }
         private static readonly string[] CartNames = { "Left cart", "Middle cart", "Right cart" };
-        private static readonly string[] MinecartCues = { "CartReveal", "WheelTick", "PrizeWin", "PrizeEmpty" };
         private static readonly Color MineGold = new Color32(244, 192, 105, 255);
         private static readonly Color MineTeal = new Color32(130, 197, 188, 255);
         private readonly int[] cartPrizes = new int[3];
-        private readonly AudioClip[] minecartClips = new AudioClip[MinecartCues.Length];
         private const float WheelSpinSeconds = 1.6f;
         private const float WheelHoldSeconds = .4f;
         private const int WheelSize = 96;
         private Texture2D wheelTexture;
         private int wheelChance, spinRoll, lastWheelNotch;
         private float spinStartedAt, wheelAngle, wheelLandingAngle, revealedAt;
-        private bool minecartClipsLoaded;
         private GUIStyle mineScoreStyle, mineChoiceStyle;
         private MinecartPhase minecartPhase;
         private string bankedThisRound;
@@ -28,12 +25,6 @@ namespace MiningTown
 
         private void OpenMinecart()
         {
-            if (!minecartClipsLoaded)
-            {
-                for (int i = 0; i < minecartClips.Length; i++)
-                    minecartClips[i] = Resources.Load<AudioClip>("MiningTownAudio/" + MinecartCues[i]);
-                minecartClipsLoaded = true;
-            }
             if (saves.State.minecartHeld == "0")
             {
                 DealCarts();
@@ -65,7 +56,7 @@ namespace MiningTown
             }
             recentActionAt = revealedAt = Time.unscaledTime;
             minecartPhase = MinecartPhase.TakeOrDouble;
-            PlayMinecartCue(0);
+            PlayGameplayEffect(cartRevealSound);
         }
 
         private void BankCart()
@@ -86,10 +77,15 @@ namespace MiningTown
             bankedThisRound = coins;
             recentActionAt = revealedAt = Time.unscaledTime;
             minecartPhase = MinecartPhase.Result;
-            PlayMinecartCue(coins == "0" ? 3 : 2);
+            if (coins == "0")
+            {
+                PlayGameplayEffect(prizeEmptySound);
+            }
+            else
+            {
+                PlayGameplayEffect(prizeWinSound);
+            }
         }
-
-        private void PlayMinecartCue(int index) { PlayGameplayEffect(minecartClips[index]); }
 
         private void UseWheelKeys(int choice)
         {
@@ -151,7 +147,7 @@ namespace MiningTown
             if (notch != lastWheelNotch)
             {
                 lastWheelNotch = notch;
-                PlayMinecartCue(1);
+                PlayGameplayEffect(wheelTickSound);
             }
 
             if (elapsed < WheelSpinSeconds + WheelHoldSeconds)
@@ -166,7 +162,7 @@ namespace MiningTown
             }
             else
             {
-                PlayMinecartCue(2);
+                PlayGameplayEffect(prizeWinSound);
                 recentActionAt = revealedAt = Time.unscaledTime;
                 minecartPhase = MinecartPhase.TakeOrDouble;
             }
